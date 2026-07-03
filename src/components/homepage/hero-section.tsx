@@ -142,7 +142,7 @@ export function HeroSection() {
         ))}
       </div>
 
-      <div className="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-16 sm:py-24 lg:py-32 xl:py-36">
+      <div className="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-16 sm:py-24 lg:py-32 xl:py-36 pb-24 sm:pb-32">
         <div className="max-w-3xl mx-auto text-center">
           {/* Badge */}
           <motion.div
@@ -150,22 +150,22 @@ export function HeroSection() {
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.5 }}
           >
-            <div className="inline-flex items-center gap-2 px-4 py-2 mb-6 sm:mb-8 rounded-full bg-white/[0.12] backdrop-blur-md border border-white/[0.15] text-white/90 text-sm shadow-lg shadow-black/5">
+            <div className="inline-flex items-center gap-2 px-3 sm:px-4 py-1.5 sm:py-2 mb-6 sm:mb-8 rounded-full bg-white/[0.12] backdrop-blur-md border border-white/[0.15] text-white/90 text-xs sm:text-sm shadow-lg shadow-black/5">
               <span className="relative flex h-2 w-2">
                 <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-vesta-amber opacity-75" />
                 <span className="relative inline-flex rounded-full h-2 w-2 bg-vesta-amber" />
               </span>
-              <Sparkles className="h-4 w-4 text-vesta-amber" />
+              <Sparkles className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-vesta-amber" />
               <span>Platform #1 Direktori Bahan Baku F&amp;B di Jabodetabek</span>
             </div>
           </motion.div>
 
-          {/* Heading */}
+          {/* Heading — text-2xl on mobile, text-3xl sm, text-4xl lg */}
           <motion.h1
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.5, delay: 0.1 }}
-            className="text-3xl sm:text-4xl lg:text-5xl xl:text-[3.5rem] font-extrabold text-white leading-[1.1] tracking-tight mb-5 sm:mb-6"
+            className="text-2xl sm:text-4xl lg:text-5xl xl:text-[3.5rem] font-extrabold text-white leading-[1.1] tracking-tight mb-5 sm:mb-6"
           >
             Temukan Supplier{" "}
             <span className="relative inline-block">
@@ -183,13 +183,13 @@ export function HeroSection() {
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.5, delay: 0.2 }}
-            className="text-base sm:text-lg text-white/70 max-w-2xl mx-auto mb-8 sm:mb-10 leading-relaxed"
+            className="text-sm sm:text-base lg:text-lg text-white/70 max-w-2xl mx-auto mb-8 sm:mb-10 leading-relaxed px-1"
           >
             Jelajahi ribuan produk bahan baku makanan &amp; minuman dari supplier 
             terverifikasi di seluruh Jabodetabek. Hubungi langsung, <span className="text-white/90 font-medium">tanpa perantara, tanpa komisi</span>.
           </motion.p>
 
-          {/* Search Bar */}
+          {/* Search Bar — proper mobile sizing */}
           <motion.div
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
@@ -208,8 +208,8 @@ export function HeroSection() {
                 </div>
                 <Input
                   type="text"
-                  placeholder="Cari bahan baku... (contoh: tepung terigu, gula pasir)"
-                  className="flex-1 border-0 shadow-none focus-visible:ring-0 h-12 sm:h-13 text-sm sm:text-base bg-transparent px-3 placeholder:text-muted-foreground/50 font-medium"
+                  placeholder="Cari bahan baku..."
+                  className="flex-1 border-0 shadow-none focus-visible:ring-0 h-11 sm:h-12 text-sm sm:text-base bg-transparent px-2 sm:px-3 placeholder:text-muted-foreground/50 font-medium"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   onFocus={() => setIsSearchFocused(true)}
@@ -219,7 +219,7 @@ export function HeroSection() {
                   }}
                 />
                 <Button
-                  className="h-10 sm:h-11 px-4 sm:px-6 bg-vesta-emerald hover:bg-vesta-emerald-dark text-white font-semibold rounded-xl shrink-0 transition-all hover:shadow-lg hover:shadow-vesta-emerald/20 active:scale-[0.98]"
+                  className="h-10 sm:h-11 px-3 sm:px-6 bg-vesta-emerald hover:bg-vesta-emerald-dark text-white font-semibold rounded-xl shrink-0 transition-all hover:shadow-lg hover:shadow-vesta-emerald/20 active:scale-[0.98]"
                   onClick={scrollToSearch}
                 >
                   <Search className="h-4 w-4 sm:mr-2" />
@@ -229,17 +229,17 @@ export function HeroSection() {
             </div>
           </motion.div>
 
-          {/* Trust indicators */}
+          {/* Trust indicators — 2x2 grid on mobile, 4-col on sm+ */}
           <motion.div
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.5, delay: 0.4 }}
-            className="mt-10 sm:mt-12 grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4 max-w-2xl mx-auto"
+            className="mt-10 sm:mt-12 grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-4 max-w-2xl mx-auto"
           >
             {TRUST_ITEMS.map((item, i) => (
               <div
                 key={item.label}
-                className="relative flex items-center gap-2.5 px-3 py-2.5 sm:px-4 sm:py-3 rounded-xl bg-white/[0.08] backdrop-blur-sm border border-white/[0.08] hover:bg-white/[0.14] transition-colors overflow-hidden"
+                className="relative flex items-center gap-2 sm:gap-2.5 px-2.5 sm:px-4 py-2.5 sm:py-3 rounded-xl bg-white/[0.08] backdrop-blur-sm border border-white/[0.08] hover:bg-white/[0.14] transition-colors overflow-hidden"
               >
                 {/* Shimmer overlay */}
                 <div
@@ -256,7 +256,7 @@ export function HeroSection() {
                   <item.icon className="h-4 w-4 sm:h-[18px] sm:w-[18px] text-vesta-amber" />
                 </div>
                 <div className="relative text-left">
-                  <p className="text-sm sm:text-base font-bold text-white leading-tight">{item.label}</p>
+                  <p className="text-xs sm:text-base font-bold text-white leading-tight">{item.label}</p>
                   <p className="text-[10px] sm:text-xs text-white/50">{item.sub}</p>
                 </div>
               </div>

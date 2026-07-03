@@ -6,9 +6,11 @@ import { CategoryGrid } from "@/components/homepage/category-grid";
 import { HighlightAdsBanner } from "@/components/homepage/highlight-ads-banner";
 import { SearchSection } from "@/components/homepage/search-section";
 import { AboutSection } from "@/components/homepage/about-section";
+import { RecentlyViewedSection } from "@/components/homepage/recently-viewed-section";
 import { TestimonialsSection } from "@/components/homepage/testimonials-section";
 import { FAQSection } from "@/components/homepage/faq-section";
 import { BackToTop } from "@/components/layout/back-to-top";
+import { WhatsAppFAB } from "@/components/layout/whatsapp-fab";
 import { ProductDetailModal } from "@/components/homepage/product-detail-modal";
 import { SupplierLogin } from "@/components/dashboard/supplier-login";
 import { SupplierDashboard } from "@/components/dashboard/supplier-dashboard";
@@ -132,9 +134,11 @@ export function HomePageClient({ categories, ads, initialProducts, totalProducts
         onProductClick={(slug) => setSelectedProduct(slug)}
         initialCategorySlug={effectiveCategorySlug}
       />
+      <RecentlyViewedSection onProductClick={(slug) => setSelectedProduct(slug)} />
       <AboutSection />
       <TestimonialsSection />
       <FAQSection />
+      <WhatsAppFAB />
       <BackToTop />
       <ProductDetailModal
         productSlug={selectedProductSlug}

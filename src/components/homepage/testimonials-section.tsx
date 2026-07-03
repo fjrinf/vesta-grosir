@@ -2,6 +2,7 @@
 
 import { Star, MapPin, Quote } from "lucide-react";
 import { motion } from "framer-motion";
+import { RevealOnScroll } from "@/components/ui/reveal-on-scroll";
 
 const TESTIMONIALS = [
   {
@@ -109,61 +110,63 @@ export function TestimonialsSection() {
         </motion.div>
 
         {/* Testimonials Grid / Carousel */}
-        <motion.div
-          variants={containerVariants}
-          initial="hidden"
-          whileInView="visible"
-          viewport={{ once: true, margin: "-60px" }}
-          className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 lg:gap-8"
-        >
-          {TESTIMONIALS.map((testimonial, index) => (
-            <motion.div
-              key={testimonial.name}
-              variants={cardVariants}
-              className={`${
-                index >= 3 ? "md:col-span-1 lg:col-span-1" : ""
-              }`}
-            >
-              <div className="relative h-full bg-white rounded-2xl border border-border/60 p-6 sm:p-7 transition-shadow duration-300 hover:shadow-lg group flex flex-col">
-                {/* Quote decoration */}
-                <Quote className="h-8 w-8 text-vesta-sage/40 mb-3 shrink-0" />
+        <RevealOnScroll delay={0.1}>
+          <motion.div
+            variants={containerVariants}
+            initial="hidden"
+            whileInView="visible"
+            viewport={{ once: true, margin: "-60px" }}
+            className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 lg:gap-8"
+          >
+            {TESTIMONIALS.map((testimonial, index) => (
+              <motion.div
+                key={testimonial.name}
+                variants={cardVariants}
+                className={`${
+                  index >= 3 ? "md:col-span-1 lg:col-span-1" : ""
+                }`}
+              >
+                <div className="relative h-full bg-white rounded-2xl border border-border/60 p-6 sm:p-7 transition-shadow duration-300 hover:shadow-lg group flex flex-col">
+                  {/* Quote decoration */}
+                  <Quote className="h-8 w-8 text-vesta-sage/40 mb-3 shrink-0" />
 
-                {/* Quote text */}
-                <blockquote className="text-sm sm:text-base text-foreground/80 leading-relaxed italic flex-1 mb-5">
-                  &ldquo;{testimonial.quote}&rdquo;
-                </blockquote>
+                  {/* Quote text */}
+                  <blockquote className="text-sm sm:text-base text-foreground/80 leading-relaxed italic flex-1 mb-5">
+                    &ldquo;{testimonial.quote}&rdquo;
+                  </blockquote>
 
-                {/* Rating */}
-                <div className="mb-4">
-                  <StarRating rating={testimonial.rating} />
-                </div>
-
-                {/* Author info */}
-                <div className="flex items-center gap-3 pt-4 border-t border-border/40">
-                  <div
-                    className={`flex h-10 w-10 items-center justify-center rounded-full text-white font-bold text-sm shrink-0 ${
-                      AVATAR_COLORS[index % AVATAR_COLORS.length]
-                    }`}
-                  >
-                    {testimonial.avatar}
+                  {/* Rating */}
+                  <div className="mb-4">
+                    <StarRating rating={testimonial.rating} />
                   </div>
-                  <div className="min-w-0">
-                    <p className="text-sm font-semibold text-foreground truncate">
-                      {testimonial.name}
-                    </p>
-                    <p className="text-xs text-muted-foreground truncate">
-                      {testimonial.role}
-                    </p>
-                    <p className="flex items-center gap-1 text-xs text-muted-foreground/70 mt-0.5">
-                      <MapPin className="h-3 w-3 shrink-0" />
-                      {testimonial.city}
-                    </p>
+
+                  {/* Author info */}
+                  <div className="flex items-center gap-3 pt-4 border-t border-border/40">
+                    <div
+                      className={`flex h-10 w-10 items-center justify-center rounded-full text-white font-bold text-sm shrink-0 ${
+                        AVATAR_COLORS[index % AVATAR_COLORS.length]
+                      }`}
+                    >
+                      {testimonial.avatar}
+                    </div>
+                    <div className="min-w-0">
+                      <p className="text-sm font-semibold text-foreground truncate">
+                        {testimonial.name}
+                      </p>
+                      <p className="text-xs text-muted-foreground truncate">
+                        {testimonial.role}
+                      </p>
+                      <p className="flex items-center gap-1 text-xs text-muted-foreground/70 mt-0.5">
+                        <MapPin className="h-3 w-3 shrink-0" />
+                        {testimonial.city}
+                      </p>
+                    </div>
                   </div>
                 </div>
-              </div>
-            </motion.div>
-          ))}
-        </motion.div>
+              </motion.div>
+            ))}
+          </motion.div>
+        </RevealOnScroll>
 
         {/* Mobile scroll hint - hidden on md+ */}
         <div className="md:hidden mt-6 text-center">

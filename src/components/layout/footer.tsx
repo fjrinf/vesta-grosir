@@ -8,7 +8,10 @@ export function Footer() {
   const currentYear = new Date().getFullYear();
 
   return (
-    <footer className="bg-vesta-emerald-dark text-white mt-auto">
+    <footer className="bg-vesta-emerald-dark text-white mt-auto relative">
+      {/* Top gradient glow line */}
+      <div className="absolute top-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-vesta-amber/50 to-transparent" />
+
       {/* Main Footer */}
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-12 lg:py-16">
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8 lg:gap-12">
@@ -51,7 +54,7 @@ export function Footer() {
                 <li key={link.href}>
                   <Link
                     href={link.href}
-                    className="text-sm text-white/60 hover:text-white transition-colors"
+                    className="text-sm text-white/60 hover:text-white transition-colors relative after:absolute after:left-1/2 after:-translate-x-1/2 after:bottom-[-2px] after:w-0 after:h-[1.5px] after:bg-vesta-amber after:transition-all after:duration-300 hover:after:w-full"
                   >
                     {link.label}
                   </Link>
@@ -77,14 +80,14 @@ export function Footer() {
                   {link.onClick ? (
                     <button
                       onClick={link.onClick}
-                      className="text-sm text-white/60 hover:text-white transition-colors"
+                      className="text-sm text-white/60 hover:text-white transition-colors relative after:absolute after:left-1/2 after:-translate-x-1/2 after:bottom-[-2px] after:w-0 after:h-[1.5px] after:bg-vesta-amber after:transition-all after:duration-300 hover:after:w-full"
                     >
                       {link.label}
                     </button>
                   ) : (
                     <Link
                       href={link.href}
-                      className="text-sm text-white/60 hover:text-white transition-colors"
+                      className="text-sm text-white/60 hover:text-white transition-colors relative after:absolute after:left-1/2 after:-translate-x-1/2 after:bottom-[-2px] after:w-0 after:h-[1.5px] after:bg-vesta-amber after:transition-all after:duration-300 hover:after:w-full"
                     >
                       {link.label}
                     </Link>
@@ -117,9 +120,9 @@ export function Footer() {
               </li>
             </ul>
 
-            {/* Trust Badge */}
-            <div className="mt-5 flex items-center gap-2 px-3 py-2 rounded-lg bg-white/10 backdrop-blur-sm">
-              <ShieldCheck className="h-5 w-5 text-vesta-amber" />
+            {/* Trust Badge — slightly larger */}
+            <div className="mt-5 flex items-center gap-2.5 px-3.5 py-2.5 rounded-lg bg-white/10 backdrop-blur-sm">
+              <ShieldCheck className="h-6 w-6 text-vesta-amber" />
               <div>
                 <p className="text-xs font-semibold text-white/90">Platform Terpercaya</p>
                 <p className="text-[10px] text-white/50">Zero Komisi untuk Supplier</p>

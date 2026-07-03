@@ -315,3 +315,264 @@ VestaGrosir MVP Phase 2 is COMPLETE. The application has evolved from a basic di
 7. **Form submission to DB** — Supplier registration form shows toast but doesn't save to database. Next phase: create `/api/supplier/register` endpoint.
 8. **Product CRUD for suppliers** — Suppliers can view products but can't add/edit/delete. Next phase: add product management API.
 9. **Notification system** — No real-time notifications for suppliers (ad approved/rejected). Next phase: WebSocket or polling.
+
+---
+Task ID: 5,7
+Agent: Recently Viewed Products + WhatsApp Floating Button
+Task: Add "Produk Terakhir Dilihat" section and WhatsApp FAB to homepage
+
+Work Log:
+- Created `src/hooks/use-recently-viewed.ts` — custom hook with localStorage persistence (max 8 items), `RecentlyViewedItem` interface, `addRecent()` and `getRecent()` functions, lazy initializer for useState to avoid lint warning
+- Created `src/components/homepage/recently-viewed-section.tsx`:
+  - Section with `id="recently-viewed"`, Clock icon header, "Produk Terakhir Dilihat" title with "Barang yang Anda lihat baru-baru ini" subtitle
+  - Conditionally rendered only when items exist (returns null if empty)
+  - Horizontal scrollable row with snap-x snap-mandatory, custom scrollbar (hidden on mobile, thin on desktop)
+  - Compact product cards (~180-200px wide) with category-specific gradient, category badge, product name (line-clamp-1), price in bold emerald, city with MapPin icon
+  - "Lihat Semua" dashed card at end that scrolls to search section
+  - Framer Motion entrance animations on section header and cards
+- Updated `src/components/homepage/product-detail-modal.tsx`:
+  - Imported `useRecentlyViewed` hook
+  - On successful product fetch, calls `addRecent()` with product id, name, slug, price, unit, city, and category
+- Created `src/components/layout/whatsapp-fab.tsx`:
+  - Floating green WhatsApp button (bottom-right, positioned at `right-[4.5rem]` to avoid overlapping BackToTop)
+  - Only visible when scrolled past 400px (same pattern as BackToTop)
+  - Official WhatsApp SVG icon inside `#25D366` green circle with shadow
+  - `animate-ping` pulsing green ring behind button
+  - Framer Motion slide-up + fade-in on appear, slide-down + fade-out on hide
+  - Tooltip "Chat WhatsApp" on hover (desktop only)
+  - Opens `wa.me/628123456789` with pre-filled inquiry text
+- Updated `src/components/homepage/home-page-client.tsx`:
+  - Added imports for `RecentlyViewedSection` and `WhatsAppFAB`
+  - Placed `RecentlyViewedSection` between `SearchSection` and `AboutSection`
+  - Placed `WhatsAppFAB` before `BackToTop` (both are fixed-position floating buttons)
+
+Stage Summary:
+- Recently Viewed Products section shows horizontal scrollable cards of previously viewed products (max 8, stored in localStorage)
+- Section auto-hides when no recently viewed items exist
+- Product detail modal now tracks views automatically
+- WhatsApp floating action button appears on scroll with pulsing animation, positioned to the left of BackToTop
+- All components use Framer Motion animations and follow existing design patterns (vesta-emerald colors, Card/Badge components, category gradients)
+- ESLint passes with 0 errors, dev server compiles successfully
+
+---
+Task ID: 3-4
+Agent: Supplier Product Management + Registration API
+Task: Create supplier product CRUD API, registration API, and update dashboard UI with product management
+
+Work Log:
+- **Prisma Schema Update**: Added `whatsapp` field to User model for supplier registration WhatsApp number storage
+- **POST /api/supplier/products** (`src/app/api/supplier/products/route.ts`):
+  - Reads `X-Supplier-Id` header for supplier authentication
+  - Validates required fields: name, categoryId, whatsapp (must start with 08)
+  - Verifies supplier exists and category is active
+  - Generates unique slug from product name with random suffix
+  - Returns created product with category relation
+- **PUT /api/supplier/products/[id]** (`src/app/api/supplier/products/[id]/route.ts`):
+  - Partial update — only sends fields that are provided
+  - Verifies product ownership (supplierId match)
+  - Regenerates slug if name changed
+  - Validates category if categoryId is being changed
+  - Returns updated product with category relation
+- **DELETE /api/supplier/products/[id]** (same file):
+  - Soft delete (sets isActive = false)
+  - Verifies product ownership
+  - Returns success message
+- **POST /api/supplier/register** (`src/app/api/supplier/register/route.ts`):
+  - Validates: companyName, contactName, email (valid format), whatsapp (starts with 08), city
+  - Checks for duplicate email (returns 409 Conflict with specific email error)
+  - Creates User with role "supplier", isVerified = false
+  - Returns success message and user id/email
+- **Supplier Dashboard Products Tab** (`src/components/dashboard/supplier-dashboard.tsx`):
+  - Added `Pencil` and `Trash2` icons from lucide-react, `Dialog` + `AlertDialog` + `Input` + `Label` + `Textarea` + `Checkbox` from shadcn/ui, `Loader2` for loading states
+  - Added `categories` state fetched from /api/categories on mount
+  - Added `supplierHeaders()` helper returning Content-Type + X-Supplier-Id headers
+  - "Tambah Produk" button now opens a Dialog modal with full product form
+  - Product form includes: name, description (textarea), category (Select from API), city (Jabodetabek), price, unit, moq, whatsapp, phone, website, imageUrl, isHalal (checkbox), isBpom (checkbox)
+  - Inline validation errors on name, category, whatsapp, price, moq
+  - Loading state with Loader2 spinner on submit button
+  - Edit button (Pencil icon) on each product card opens same modal pre-filled with product data
+  - Delete button (Trash2 icon) on each product card opens AlertDialog confirmation
+  - Empty state now has its own "Tambah Produk" button
+  - Each product card has a right-aligned action button group (edit + delete)
+- **Supplier Registration Form** (`src/components/dashboard/supplier-register.tsx`):
+  - Replaced simulated setTimeout API call with actual fetch to /api/supplier/register
+  - On success: shows toast with server message, immediately calls onBack()
+  - On failure (e.g. email exists): displays server-returned errors under relevant fields, shows error toast
+
+Stage Summary:
+- Full supplier product CRUD is now functional via 3 API endpoints (POST/PUT/DELETE)
+- Supplier registration now persists to the database with email uniqueness check
+- Dashboard Products tab provides complete add/edit/delete UX with modals, validation, and loading states
+- Product form uses categories fetched from the database via /api/categories
+- All API endpoints use X-Supplier-Id header for MVP authentication
+- ESLint passes with 0 errors, dev server compiles successfully
+
+---
+Task ID: 6,8
+Agent: Homepage Styling Polish + Scroll Reveal Animations
+Task: Add scroll-triggered reveal animations, polish hero/category/search/about/footer for premium feel
+
+Work Log:
+- **Created `src/components/ui/reveal-on-scroll.tsx`**:
+  - Framer Motion wrapper with `whileInView` for scroll-triggered fade+slide animations
+  - Supports 4 directions (up/down/left/right) with configurable delay
+  - Custom cubic-bezier easing `[0.21, 0.47, 0.32, 0.98]`, `-80px` margin viewport
+- **Category Grid** (`category-grid.tsx`):
+  - Wrapped section header in `<RevealOnScroll>`
+  - Accent stripe widens on hover (`h-[3px] → h-[4px]`, `inset-x-0 → inset-x-[-2px]`) with `transition-all duration-300`
+  - Icon container now has `group-hover:rotate-3` for subtle rotation on hover
+  - Added `active:scale-[0.97] sm:active:scale-100` for haptic-like press feedback on mobile
+  - Changed `transition-shadow` to `transition-all` for comprehensive hover transitions
+- **Highlight Ads Banner** (`highlight-ads-banner.tsx`):
+  - Wrapped entire carousel area (including progress bar and dots) in `<RevealOnScroll>`
+- **Search Section** (`search-section.tsx`):
+  - Wrapped entire `<section>` in `<RevealOnScroll>`
+  - Added shimmer/shine effect on card hover: absolute gradient overlay that slides from left to right (`-translate-x-full → translate-x-full`, 700ms)
+  - Price made more prominent: `text-base → text-lg`, added `px-2 py-0.5 -ml-2 rounded-md bg-vesta-emerald/8` background highlight
+  - "Lihat Detail" button now smoothly transitions: `bg-vesta-emerald/10 text-vesta-emerald` default → `bg-vesta-emerald text-white` on card hover via `group-hover:` classes
+  - Card already had `transition-all duration-300` — kept consistent
+- **Hero Section** (`hero-section.tsx`):
+  - Title: `text-2xl sm:text-4xl lg:text-5xl` (was `text-3xl sm:text-4xl`) — smaller on very small screens
+  - Subheading: `text-sm sm:text-base lg:text-lg` with `px-1` for better mobile spacing
+  - Badge: `text-xs sm:text-sm`, `px-3 sm:px-4`, `py-1.5 sm:py-2` for better mobile sizing
+  - Search bar: `h-11 sm:h-12` for better mobile touch target; placeholder shortened to "Cari bahan baku..."
+  - Search button: `px-3 sm:px-6` for mobile-friendly size
+  - Trust indicators: already 2x2 on mobile, tightened to `gap-2.5 sm:gap-4`, `px-2.5 sm:px-4`
+  - Added `pb-24 sm:pb-32` to content wrapper for bottom padding before wave
+- **About Section** (`about-section.tsx`):
+  - Step connector lines: changed from `border-vesta-sage/50` to `border-vesta-emerald/30` for better visibility
+  - Stat cards: added `hover:shadow-xl hover:scale-105` for prominent hover effect
+  - CTA gradient border: slowed animation from 4s to 6s for smoother cycling
+  - "Rp15.000/hari" text: made `text-lg` for prominence, enhanced glow with larger `textShadow` values
+  - Wrapped stats, how-it-works, and CTA blocks in `<RevealOnScroll>` with staggered delays
+- **Testimonials Section** (`testimonials-section.tsx`):
+  - Wrapped testimonial cards grid in `<RevealOnScroll delay={0.1}>`
+- **FAQ Section** (`faq-section.tsx`):
+  - Wrapped accordion container in `<RevealOnScroll delay={0.15}>`
+- **Footer** (`footer.tsx`):
+  - Added hover underline animation on all footer links: `relative after:absolute after:bottom-[-2px] after:w-0 after:h-[1.5px] after:bg-vesta-amber after:transition-all after:duration-300 hover:after:w-full` — expands from center
+  - Added top gradient glow line: `<div>` with `h-px bg-gradient-to-r from-transparent via-vesta-amber/50 to-transparent`
+  - Trust badge: slightly larger padding (`px-3.5 py-2.5`), icon `h-6 w-6` (was `h-5 w-5`)
+
+Stage Summary:
+- All 6 homepage sections now have scroll-triggered reveal animations via RevealOnScroll wrapper
+- Hero section optimized for very small screens (text-2xl, h-11 search bar, shorter placeholder)
+- Category cards have richer hover feedback (stripe width, icon rotation, active press)
+- Product cards have shimmer overlay, prominent price highlight, smooth button color change
+- About section has more visible step connectors, enhanced stat card hover, smoother gradient border, glowing price
+- Footer links have center-expanding amber underline on hover, gradient top line, larger trust badge
+- ESLint passes with 0 errors, dev server compiles successfully
+
+---
+Task ID: 3-4
+Agent: Supplier Product CRUD + Registration API
+
+Work Log:
+- Created POST /api/supplier/products — product creation with X-Supplier-Id header auth, validation, auto-slug generation
+- Created PUT /api/supplier/products/[id] — partial update, ownership verification, slug regeneration
+- Created DELETE /api/supplier/products/[id] — soft delete (isActive=false), ownership verification
+- Created POST /api/supplier/register — validates required fields, checks email uniqueness (409), creates User with role "supplier"
+- Updated supplier-dashboard.tsx Products tab with: "Tambah Produk" button opening Dialog modal, full product form (name, description, category Select, city, price, unit, MOQ, whatsapp, phone, website, Halal/BPOM checkboxes), Edit (Pencil) and Delete (Trash2) buttons with AlertDialog confirmation
+- Updated supplier-register.tsx to call real /api/supplier/register endpoint instead of setTimeout
+- Created supplierHeaders() helper for X-Supplier-Id authentication
+- All toast notifications on success/error
+
+Stage Summary:
+- Suppliers can now add, edit, and delete products from their dashboard
+- Registration form persists data to database
+- Full CRUD lifecycle with inline validation and loading states
+
+---
+Task ID: 5,7
+Agent: Recently Viewed + WhatsApp FAB
+
+Work Log:
+- Created /home/z/my-project/src/hooks/use-recently-viewed.ts — custom hook with getRecent() (reads localStorage) and addRecent() (writes to localStorage, max 8 items)
+- Created /home/z/my-project/src/components/homepage/recently-viewed-section.tsx — horizontal scrollable section with Clock icon header, compact 180px cards with category gradients, "Lihat Semua" link, auto-hides when empty
+- Updated product-detail-modal.tsx to call addRecent() when a product is loaded successfully
+- Updated home-page-client.tsx to include RecentlyViewedSection and WhatsAppFAB
+- Created /home/z/my-project/src/components/layout/whatsapp-fab.tsx — floating green button at bottom-6 right-[4.5rem] with pulse ring, Framer Motion animations, WhatsApp SVG icon, desktop tooltip
+- Fixed BUG: useRecentlyViewed() returns stale React state — changed component to use getRecent() directly for null check
+- Fixed BUG: unused Search import in recently-viewed-section.tsx
+- Fixed BUG: mobile filter button had empty icon — changed to show "Filter" text label with larger touch target
+
+Stage Summary:
+- Recently viewed products persist in localStorage across sessions
+- WhatsApp FAB provides quick contact access on desktop and mobile
+- Both features are purely client-side with no backend dependency
+
+---
+Task ID: 6,8
+Agent: Homepage Styling Polish + Scroll Reveal
+
+Work Log:
+- Created /home/z/my-project/src/components/ui/reveal-on-scroll.tsx — Framer Motion wrapper with whileInView, 4 directional support, spring easing
+- Wrapped all homepage sections with RevealOnScroll: category grid header, highlight ads carousel, search section, about stats/steps/CTA, testimonials grid, FAQ accordion
+- Hero mobile: title text-2xl, search placeholder shortened, trust indicator padding tightened
+- Category grid: accent stripe widens on hover (3px→4px), icon rotates group-hover:rotate-3, mobile press:active:scale-[0.97]
+- Product cards: shimmer gradient overlay on hover (700ms slide), price gets emerald bg highlight on hover, Lihat Detail button transitions from outlined to filled
+- About section: step connector border-vesta-emerald/30, stat cards hover:shadow-xl hover:scale-105, gradient border slowed to 6s, Rp15.000/hari enhanced glow
+- Footer: all links get center-expanding amber underline on hover, top gradient glow line, larger trust badge
+
+Stage Summary:
+- All sections now have smooth scroll-triggered entrance animations
+- Interactive elements have more responsive hover/active states
+- Visual polish across hero, categories, search, about, testimonials, FAQ, and footer
+
+## Current Project Status Description/Assessment
+
+VestaGrosir MVP Phase 2 COMPLETE — a polished, feature-rich B2B F&B directory platform.
+
+**Public Homepage (10 sections):**
+1. Hero — Animated gradient, 6 floating food icons, pulsing search glow, shimmer trust indicators, 3-layer wave
+2. Category Grid — 12 categories with color-coded accents, click-to-filter-search integration, hover effects
+3. Iklan Sorot — Glassmorphism cards, progress bar, hover arrows, "Lihat Detail" deep link
+4. Product Search — Debounced search, 5 filters, "Muat Lebih Banyak" pagination, category-specific gradients
+5. Product Detail Modal — Category icon, share button, pulse CTA, listing date, supplier link
+6. About — Animated counters, breathing step badges, animated gradient CTA border
+7. Testimonials — 4 F&B testimonials with star ratings
+8. FAQ — 6 expandable FAQ accordion items
+9. Recently Viewed — Horizontal scrollable cards from localStorage
+10. WhatsApp FAB — Floating green button with pulse ring
+
+**Supplier Features:**
+- Registration form (persists to DB)
+- Dashboard with product CRUD (add/edit/delete products)
+- Iklan Sorot management
+- Analytics with CSS bar chart
+- Quick-login demo accounts
+
+**Admin Features:**
+- Dashboard with ad management, supplier management, category management
+- AlertDialog confirmations for destructive actions
+
+## Completed Modifications/Verification Results
+
+### Bugs Fixed This Session:
+1. **Category→Search filter** — Added direct state coordination (categorySlug state → initialCategorySlug prop) instead of URL hash
+2. **Navbar subtitle** — Fixed showing "ADMIN DASHBOARD" on register page
+3. **useRef import** — Added missing import in search-section.tsx
+4. **Mobile filter button** — Was empty icon, now shows "Filter" text label
+5. **Recently Viewed not showing** — Fixed stale React state by using getRecent() directly from localStorage
+6. **Unused imports** — Cleaned up Search and Package imports in recently-viewed-section
+
+### QA Results:
+- Desktop (1280x720): All 10 sections render, 0 console errors
+- Mobile (390x844): Responsive layout verified, hamburger menu works
+- Category click properly filters search ("Menampilkan 4 dari 4 produk" for Bahan Tepung)
+- Product Modal: All features verified (view count, share, listing date, supplier link)
+- Supplier Dashboard: Product CRUD works (add/edit/delete)
+- All ESLint checks pass: 0 errors, 0 warnings
+
+## Unresolved Issues/Risks & Next Phase Recommendations
+
+1. **PWA / Service Worker** — No offline support yet. Next: add manifest.json, service worker, and offline fallback page.
+2. **Real authentication** — Password checking is skipped. Next: implement NextAuth.js with credential provider.
+3. **Image upload** — All images are gradient placeholders. Next: add /api/upload endpoint with local file storage.
+4. **Iklan Sorot auto-expiration** — No cron job to check `expiresAt`. Next: add API route or middleware.
+5. **SEO** — Missing structured data (JSON-LD), Open Graph images. Next: add meta tags per view.
+6. **Performance** — Consider code splitting for dashboard components.
+7. **Notification system** — Suppliers don't get notified when ads are approved/rejected.
+8. **Mobile dashboard testing** — Dashboards work on mobile but haven't been thoroughly tested.
+9. **Form validation** — Supplier registration validates on client, but API also validates. Could add server-side zod schema validation.
+

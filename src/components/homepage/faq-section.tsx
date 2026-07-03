@@ -8,6 +8,7 @@ import {
   AccordionTrigger,
   AccordionContent,
 } from "@/components/ui/accordion";
+import { RevealOnScroll } from "@/components/ui/reveal-on-scroll";
 
 const FAQS = [
   {
@@ -61,35 +62,37 @@ export function FAQSection() {
         </motion.div>
 
         {/* FAQ Accordion */}
-        <motion.div
-          initial={{ opacity: 0, y: 24 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, margin: "-60px" }}
-          transition={{ duration: 0.5, delay: 0.15, ease: [0.16, 1, 0.3, 1] }}
-          className="mx-auto max-w-3xl"
-        >
-          <div className="rounded-2xl border border-border/60 bg-white overflow-hidden">
-            <Accordion type="single" collapsible className="w-full">
-              {FAQS.map((faq, index) => (
-                <AccordionItem
-                  key={index}
-                  value={`faq-${index}`}
-                  className="border-b border-border/40 last:border-b-0 px-6 sm:px-8"
-                >
-                  <AccordionTrigger className="hover:bg-vesta-sage-light/50 hover:no-underline transition-colors rounded-lg py-5 text-left text-sm sm:text-base font-medium text-foreground group">
-                    <span className="flex items-center gap-3 pr-4">
-                      <HelpCircle className="h-4 w-4 shrink-0 text-vesta-emerald/60 group-hover:text-vesta-emerald transition-colors" />
-                      {faq.q}
-                    </span>
-                  </AccordionTrigger>
-                  <AccordionContent className="text-muted-foreground text-sm sm:text-base leading-relaxed pl-7 sm:pl-11">
-                    {faq.a}
-                  </AccordionContent>
-                </AccordionItem>
-              ))}
-            </Accordion>
-          </div>
-        </motion.div>
+        <RevealOnScroll delay={0.15}>
+          <motion.div
+            initial={{ opacity: 0, y: 24 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true, margin: "-60px" }}
+            transition={{ duration: 0.5, delay: 0.15, ease: [0.16, 1, 0.3, 1] }}
+            className="mx-auto max-w-3xl"
+          >
+            <div className="rounded-2xl border border-border/60 bg-white overflow-hidden">
+              <Accordion type="single" collapsible className="w-full">
+                {FAQS.map((faq, index) => (
+                  <AccordionItem
+                    key={index}
+                    value={`faq-${index}`}
+                    className="border-b border-border/40 last:border-b-0 px-6 sm:px-8"
+                  >
+                    <AccordionTrigger className="hover:bg-vesta-sage-light/50 hover:no-underline transition-colors rounded-lg py-5 text-left text-sm sm:text-base font-medium text-foreground group">
+                      <span className="flex items-center gap-3 pr-4">
+                        <HelpCircle className="h-4 w-4 shrink-0 text-vesta-emerald/60 group-hover:text-vesta-emerald transition-colors" />
+                        {faq.q}
+                      </span>
+                    </AccordionTrigger>
+                    <AccordionContent className="text-muted-foreground text-sm sm:text-base leading-relaxed pl-7 sm:pl-11">
+                      {faq.a}
+                    </AccordionContent>
+                  </AccordionItem>
+                ))}
+              </Accordion>
+            </div>
+          </motion.div>
+        </RevealOnScroll>
       </div>
     </section>
   );

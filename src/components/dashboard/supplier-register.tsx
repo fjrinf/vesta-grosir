@@ -197,15 +197,29 @@ export function SupplierRegister({ onBack }: SupplierRegisterProps) {
 
     setIsSubmitting(true);
 
-    // Simulate API call
-    await new Promise((resolve) => setTimeout(resolve, 1500));
+    try {
+      const res = await fetch("/api/supplier/register", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(formData),
+      });
+      const data = await res.json();
 
-    setIsSubmitting(false);
-    toast.success("Pendaftaran berhasil! Tim kami akan menghubungi Anda dalam 1x24 jam.");
-
-    setTimeout(() => {
-      onBack();
-    }, 2000);
+      if (res.ok) {
+        setIsSubmitting(false);
+        toast.success(data.message || "Pendaftaran berhasil! Tim kami akan menghubungi Anda dalam 1x24 jam.");
+        onBack();
+      } else {
+        setIsSubmitting(false);
+        if (data.errors) {
+          setErrors((prev) => ({ ...prev, ...data.errors }));
+        }
+        toast.error(data.error || "Gagal mendaftar. Silakan coba lagi.");
+      }
+    } catch {
+      setIsSubmitting(false);
+      toast.error("Terjadi kesalahan jaringan. Silakan coba lagi.");
+    }
   };
 
   const sectionVariants = {

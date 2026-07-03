@@ -42,6 +42,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Card, CardContent } from "@/components/ui/card";
 import { motion, AnimatePresence } from "framer-motion";
 import { toast } from "sonner";
+import { useRecentlyViewed } from "@/hooks/use-recently-viewed";
 
 // Category icon map (shared with category-grid)
 const ICON_MAP: Record<string, LucideIcon> = {
@@ -211,6 +212,7 @@ export function ProductDetailModal({
   const [product, setProduct] = useState<ProductData | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const { addRecent } = useRecentlyViewed();
 
   const fetchProduct = useCallback(async (slug: string) => {
     setLoading(true);
@@ -221,6 +223,16 @@ export function ProductDetailModal({
       if (res.ok) {
         const data = await res.json();
         setProduct(data.product);
+        // Track this product as recently viewed
+        addRecent({
+          id: data.product.id,
+          name: data.product.name,
+          slug: data.product.slug,
+          price: data.product.price,
+          unit: data.product.unit,
+          city: data.product.city,
+          category: data.product.category,
+        });
       } else {
         setError("Produk tidak ditemukan");
       }

@@ -7,17 +7,29 @@ import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { toast } from "sonner";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   ArrowLeft, Package, Eye, Phone, MessageCircle, Globe, Clock,
-  Sparkles, Plus, BarChart3, TrendingUp, User, LogOut, Inbox
+  Sparkles, Plus, BarChart3, TrendingUp, User, LogOut, Inbox,
+  Pencil, Trash2, Loader2
 } from "lucide-react";
 
 interface Product {
-  id: string; name: string; slug: string; price: number | null; unit: string | null;
+  id: string; name: string; slug: string; description: string | null; price: number | null; unit: string | null;
   moq: number | null; views: number; isHalal: boolean; isBpom: boolean;
-  category: { name: string }; city: string | null;
+  category: { id: string; name: string }; city: string | null;
+  whatsapp: string | null; phone: string | null; website: string | null; imageUrl: string | null;
+}
+
+interface Category {
+  id: string; name: string; slug: string;
 }
 
 interface AnalyticsData {
@@ -26,7 +38,7 @@ interface AnalyticsData {
 }
 
 interface HighlightAd {
-  id: string; status: string; createdAt: string; expiresAt: string | null;
+  id: string; productId: string; status: string; createdAt: string; expiresAt: string | null;
   product: { name: string; slug: string };
 }
 
@@ -74,11 +86,21 @@ const CATEGORY_GRADIENTS: Record<string, string> = {
   "Minuman & Sirup": "from-cyan-100 to-sky-50",
 };
 
+const CITIES = ["Jakarta", "Bogor", "Depok", "Tangerang", "Bekasi"];
+
 const tabVariants = {
   hidden: { opacity: 0, y: 8 },
   visible: { opacity: 1, y: 0, transition: { duration: 0.3, ease: "easeOut" } },
   exit: { opacity: 0, y: -4, transition: { duration: 0.15 } },
 };
+
+const EMPTY_PRODUCT_FORM = {
+  name: "", description: "", categoryId: "", price: "", unit: "", moq: "",
+  city: "", whatsapp: "", phone: "", website: "", imageUrl: "",
+  isHalal: false, isBpom: false,
+};
+
+type ProductFormErrors = Partial<Record<keyof typeof EMPTY_PRODUCT_FORM | "root", string>>;
 
 export function SupplierDashboard({ supplierId, supplierName, onLogout, onBack }: SupplierDashboardProps) {
   const [activeTab, setActiveTab] = useState("overview");
@@ -89,6 +111,36 @@ export function SupplierDashboard({ supplierId, supplierName, onLogout, onBack }
   const [submittingAd, setSubmittingAd] = useState(false);
   const [selectedProduct, setSelectedProduct] = useState("");
 
+  // Product form state
+  const [categories, setCategories] = useState<Category[]>([]);
+  const [productDialogOpen, setProductDialogOpen] = useState(false);
+  const [editingProduct, setEditingProduct] = useState<Product | null>(null);
+  const [productForm, setProductForm] = useState(EMPTY_PRODUCT_FORM);
+  const [productFormErrors, setProductFormErrors] = useState<ProductFormErrors>({});
+  const [productFormSubmitting, setProductFormSubmitting] = useState(false);
+
+  // Delete confirmation state
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+  const [deletingProduct, setDeletingProduct] = useState<Product | null>(null);
+  const [isDeleting, setIsDeleting] = useState(false);
+
+  const supplierHeaders = () => ({
+    'Content-Type': 'application/json',
+    'X-Supplier-Id': supplierId,
+  });
+
+  const fetchCategories = useCallback(async () => {
+    try {
+      const res = await fetch('/api/categories');
+      if (res.ok) {
+        const data = await res.json();
+        setCategories(data.categories || []);
+      }
+    } catch {
+      // silent fail
+    }
+  }, []);
+
   const fetchDashboardData = useCallback(async () => {
     setLoading(true);
     try {
@@ -97,7 +149,6 @@ export function SupplierDashboard({ supplierId, supplierName, onLogout, onBack }
         fetch(`/api/products?supplierId=${supplierId}&limit=100&sort=newest`),
         fetch(`/api/supplier/highlight-ads?supplierId=${supplierId}`),
       ]);
-
       if (analyticsRes.ok) {
         const data = await analyticsRes.json();
         setAnalytics(data);
@@ -117,7 +168,133 @@ export function SupplierDashboard({ supplierId, supplierName, onLogout, onBack }
     }
   }, [supplierId]);
 
+  useEffect(() => { fetchCategories(); }, [fetchCategories]);
   useEffect(() => { fetchDashboardData(); }, [fetchDashboardData]);
+
+  // ===== Product Form Logic =====
+  const openAddProduct = () => {
+    setEditingProduct(null);
+    setProductForm({ ...EMPTY_PRODUCT_FORM });
+    setProductFormErrors({});
+    setProductDialogOpen(true);
+  };
+
+  const openEditProduct = (product: Product) => {
+    setEditingProduct(product);
+    setProductForm({
+      name: product.name,
+      description: product.description || "",
+      categoryId: product.category.id,
+      price: product.price != null ? String(product.price) : "",
+      unit: product.unit || "",
+      moq: product.moq != null ? String(product.moq) : "",
+      city: product.city || "",
+      whatsapp: product.whatsapp || "",
+      phone: product.phone || "",
+      website: product.website || "",
+      imageUrl: product.imageUrl || "",
+      isHalal: product.isHalal,
+      isBpom: product.isBpom,
+    });
+    setProductFormErrors({});
+    setProductDialogOpen(true);
+  };
+
+  const validateProductForm = (): boolean => {
+    const errors: ProductFormErrors = {};
+    if (!productForm.name.trim()) errors.name = "Nama produk wajib diisi";
+    if (!productForm.categoryId) errors.categoryId = "Kategori wajib dipilih";
+    if (!productForm.whatsapp.trim()) {
+      errors.whatsapp = "Nomor WhatsApp wajib diisi";
+    } else if (!productForm.whatsapp.startsWith("08")) {
+      errors.whatsapp = "Nomor harus diawali dengan 08";
+    }
+    if (productForm.price && isNaN(Number(productForm.price))) errors.price = "Harga harus berupa angka";
+    if (productForm.moq && isNaN(Number(productForm.moq))) errors.moq = "MOQ harus berupa angka";
+    setProductFormErrors(errors);
+    return Object.keys(errors).length === 0;
+  };
+
+  const handleProductSubmit = async () => {
+    if (!validateProductForm()) return;
+
+    setProductFormSubmitting(true);
+    try {
+      const payload = {
+        name: productForm.name.trim(),
+        description: productForm.description.trim() || null,
+        categoryId: productForm.categoryId,
+        price: productForm.price ? Number(productForm.price) : null,
+        unit: productForm.unit.trim() || null,
+        moq: productForm.moq ? Number(productForm.moq) : null,
+        isHalal: productForm.isHalal,
+        isBpom: productForm.isBpom,
+        city: productForm.city || null,
+        whatsapp: productForm.whatsapp.trim(),
+        phone: productForm.phone.trim() || null,
+        website: productForm.website.trim() || null,
+        imageUrl: productForm.imageUrl.trim() || null,
+      };
+
+      const url = editingProduct
+        ? `/api/supplier/products/${editingProduct.id}`
+        : '/api/supplier/products';
+      const method = editingProduct ? 'PUT' : 'POST';
+
+      const res = await fetch(url, {
+        method,
+        headers: supplierHeaders(),
+        body: JSON.stringify(payload),
+      });
+
+      const data = await res.json();
+
+      if (res.ok) {
+        toast.success(editingProduct ? "Produk berhasil diperbarui!" : "Produk berhasil ditambahkan!");
+        setProductDialogOpen(false);
+        fetchDashboardData();
+      } else {
+        if (data.errors) {
+          setProductFormErrors(data.errors as ProductFormErrors);
+        } else {
+          toast.error(data.error || "Gagal menyimpan produk");
+        }
+      }
+    } catch {
+      toast.error("Terjadi kesalahan jaringan");
+    } finally {
+      setProductFormSubmitting(false);
+    }
+  };
+
+  const openDeleteConfirm = (product: Product) => {
+    setDeletingProduct(product);
+    setDeleteDialogOpen(true);
+  };
+
+  const handleDeleteConfirm = async () => {
+    if (!deletingProduct) return;
+    setIsDeleting(true);
+    try {
+      const res = await fetch(`/api/supplier/products/${deletingProduct.id}`, {
+        method: 'DELETE',
+        headers: supplierHeaders(),
+      });
+      const data = await res.json();
+      if (res.ok) {
+        toast.success("Produk berhasil dihapus");
+        setDeleteDialogOpen(false);
+        setDeletingProduct(null);
+        fetchDashboardData();
+      } else {
+        toast.error(data.error || "Gagal menghapus produk");
+      }
+    } catch {
+      toast.error("Terjadi kesalahan jaringan");
+    } finally {
+      setIsDeleting(false);
+    }
+  };
 
   const handleAdSubmit = async () => {
     if (!selectedProduct) { toast.error("Pilih produk terlebih dahulu"); return; }
@@ -174,7 +351,6 @@ export function SupplierDashboard({ supplierId, supplierName, onLogout, onBack }
     return <Badge variant={s.variant} className={s.className}>{s.label}</Badge>;
   };
 
-  // Prepare daily click data for analytics bar chart
   const getDailyClickData = () => {
     if (!analytics?.recentClicks.length) return [];
     const dayMap: Record<string, number> = {};
@@ -350,7 +526,7 @@ export function SupplierDashboard({ supplierId, supplierName, onLogout, onBack }
                   <div className="flex items-center justify-between mb-4">
                     <h3 className="text-base font-semibold">Produk Saya <span className="text-muted-foreground font-normal">({products.length})</span></h3>
                     <Button size="sm" className="bg-vesta-emerald hover:bg-vesta-emerald-dark text-white shadow-sm"
-                      onClick={() => toast.info("Fitur tambah produk akan segera tersedia")}>
+                      onClick={openAddProduct}>
                       <Plus className="h-4 w-4 mr-1.5" /> Tambah Produk
                     </Button>
                   </div>
@@ -363,6 +539,10 @@ export function SupplierDashboard({ supplierId, supplierName, onLogout, onBack }
                         </div>
                         <p className="font-medium text-muted-foreground">Belum ada produk</p>
                         <p className="text-sm text-muted-foreground/60 mt-1 max-w-xs">Tambahkan produk pertama Anda untuk mulai mendapatkan order</p>
+                        <Button size="sm" className="mt-4 bg-vesta-emerald hover:bg-vesta-emerald-dark text-white shadow-sm"
+                          onClick={openAddProduct}>
+                          <Plus className="h-4 w-4 mr-1.5" /> Tambah Produk
+                        </Button>
                       </div>
                     </Card>
                   ) : (
@@ -407,6 +587,26 @@ export function SupplierDashboard({ supplierId, supplierName, onLogout, onBack }
                                     <Eye className="h-3 w-3" />
                                     <span>{product.views}x dilihat</span>
                                   </div>
+                                </div>
+
+                                {/* Action Buttons */}
+                                <div className="flex items-center gap-1 shrink-0 ml-1">
+                                  <Button
+                                    variant="ghost"
+                                    size="icon"
+                                    className="h-8 w-8 text-muted-foreground hover:text-vesta-emerald hover:bg-vesta-emerald/10"
+                                    onClick={() => openEditProduct(product)}
+                                  >
+                                    <Pencil className="h-3.5 w-3.5" />
+                                  </Button>
+                                  <Button
+                                    variant="ghost"
+                                    size="icon"
+                                    className="h-8 w-8 text-muted-foreground hover:text-red-600 hover:bg-red-50"
+                                    onClick={() => openDeleteConfirm(product)}
+                                  >
+                                    <Trash2 className="h-3.5 w-3.5" />
+                                  </Button>
                                 </div>
                               </CardContent>
                             </Card>
@@ -627,6 +827,238 @@ export function SupplierDashboard({ supplierId, supplierName, onLogout, onBack }
           </Tabs>
         )}
       </div>
+
+      {/* ===== Product Form Dialog (Add / Edit) ===== */}
+      <Dialog open={productDialogOpen} onOpenChange={(open) => {
+        if (!open) { setProductFormErrors({}); }
+        setProductDialogOpen(open);
+      }}>
+        <DialogContent className="sm:max-w-lg max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>{editingProduct ? "Edit Produk" : "Tambah Produk Baru"}</DialogTitle>
+            <DialogDescription>
+              {editingProduct ? "Ubah informasi produk Anda di bawah ini." : "Isi detail produk yang ingin Anda tambahkan."}
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="space-y-4 py-2">
+            {/* Name */}
+            <div className="space-y-2">
+              <Label htmlFor="pf-name">Nama Produk <span className="text-destructive">*</span></Label>
+              <Input
+                id="pf-name"
+                placeholder="contoh: Tepung Terigu Protein Tinggi"
+                value={productForm.name}
+                onChange={(e) => setProductForm((p) => ({ ...p, name: e.target.value }))}
+                className={productFormErrors.name ? "border-destructive" : ""}
+              />
+              {productFormErrors.name && <p className="text-xs text-destructive">{productFormErrors.name}</p>}
+            </div>
+
+            {/* Description */}
+            <div className="space-y-2">
+              <Label htmlFor="pf-desc">Deskripsi</Label>
+              <Textarea
+                id="pf-desc"
+                placeholder="Jelaskan spesifikasi, kualitas, dan keunggulan produk..."
+                value={productForm.description}
+                onChange={(e) => setProductForm((p) => ({ ...p, description: e.target.value }))}
+                rows={3}
+                className="resize-none"
+              />
+            </div>
+
+            {/* Category + City */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label>Kategori <span className="text-destructive">*</span></Label>
+                <Select value={productForm.categoryId} onValueChange={(v) => setProductForm((p) => ({ ...p, categoryId: v }))}>
+                  <SelectTrigger className={productFormErrors.categoryId ? "border-destructive" : ""}>
+                    <SelectValue placeholder="Pilih kategori" />
+                  </SelectTrigger>
+                  <SelectContent className="max-h-60">
+                    {categories.map((cat) => (
+                      <SelectItem key={cat.id} value={cat.id}>{cat.name}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                {productFormErrors.categoryId && <p className="text-xs text-destructive">{productFormErrors.categoryId}</p>}
+              </div>
+              <div className="space-y-2">
+                <Label>Kota</Label>
+                <Select value={productForm.city} onValueChange={(v) => setProductForm((p) => ({ ...p, city: v }))}>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Pilih kota" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {CITIES.map((c) => (
+                      <SelectItem key={c} value={c}>{c}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+
+            {/* Price + Unit + MOQ */}
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <div className="space-y-2">
+                <Label htmlFor="pf-price">Harga (Rp)</Label>
+                <Input
+                  id="pf-price"
+                  type="number"
+                  placeholder="0"
+                  value={productForm.price}
+                  onChange={(e) => setProductForm((p) => ({ ...p, price: e.target.value }))}
+                  className={productFormErrors.price ? "border-destructive" : ""}
+                />
+                {productFormErrors.price && <p className="text-xs text-destructive">{productFormErrors.price}</p>}
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="pf-unit">Satuan</Label>
+                <Input
+                  id="pf-unit"
+                  placeholder="kg, liter, pack..."
+                  value={productForm.unit}
+                  onChange={(e) => setProductForm((p) => ({ ...p, unit: e.target.value }))}
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="pf-moq">MOQ</Label>
+                <Input
+                  id="pf-moq"
+                  type="number"
+                  placeholder="1"
+                  value={productForm.moq}
+                  onChange={(e) => setProductForm((p) => ({ ...p, moq: e.target.value }))}
+                  className={productFormErrors.moq ? "border-destructive" : ""}
+                />
+                {productFormErrors.moq && <p className="text-xs text-destructive">{productFormErrors.moq}</p>}
+              </div>
+            </div>
+
+            {/* WhatsApp + Phone */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label htmlFor="pf-wa">WhatsApp <span className="text-destructive">*</span></Label>
+                <Input
+                  id="pf-wa"
+                  type="tel"
+                  placeholder="081234567890"
+                  value={productForm.whatsapp}
+                  onChange={(e) => setProductForm((p) => ({ ...p, whatsapp: e.target.value }))}
+                  className={productFormErrors.whatsapp ? "border-destructive" : ""}
+                />
+                {productFormErrors.whatsapp && <p className="text-xs text-destructive">{productFormErrors.whatsapp}</p>}
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="pf-phone">Telepon</Label>
+                <Input
+                  id="pf-phone"
+                  type="tel"
+                  placeholder="021 1234 5678"
+                  value={productForm.phone}
+                  onChange={(e) => setProductForm((p) => ({ ...p, phone: e.target.value }))}
+                />
+              </div>
+            </div>
+
+            {/* Website */}
+            <div className="space-y-2">
+              <Label htmlFor="pf-website">Website</Label>
+              <Input
+                id="pf-website"
+                placeholder="https://www.contoh.com"
+                value={productForm.website}
+                onChange={(e) => setProductForm((p) => ({ ...p, website: e.target.value }))}
+              />
+            </div>
+
+            {/* Image URL */}
+            <div className="space-y-2">
+              <Label htmlFor="pf-image">URL Gambar</Label>
+              <Input
+                id="pf-image"
+                placeholder="https://contoh.com/gambar-produk.jpg"
+                value={productForm.imageUrl}
+                onChange={(e) => setProductForm((p) => ({ ...p, imageUrl: e.target.value }))}
+              />
+            </div>
+
+            {/* Checkboxes */}
+            <div className="flex items-center gap-6 pt-1">
+              <label className="flex items-center gap-2 cursor-pointer text-sm">
+                <Checkbox
+                  checked={productForm.isHalal}
+                  onCheckedChange={(checked) => setProductForm((p) => ({ ...p, isHalal: !!checked }))}
+                  className="data-[state=checked]:bg-vesta-emerald data-[state=checked]:border-vesta-emerald"
+                />
+                Sertifikasi Halal
+              </label>
+              <label className="flex items-center gap-2 cursor-pointer text-sm">
+                <Checkbox
+                  checked={productForm.isBpom}
+                  onCheckedChange={(checked) => setProductForm((p) => ({ ...p, isBpom: !!checked }))}
+                  className="data-[state=checked]:bg-vesta-emerald data-[state=checked]:border-vesta-emerald"
+                />
+                Terdaftar BPOM
+              </label>
+            </div>
+          </div>
+
+          <DialogFooter className="gap-2 sm:gap-0">
+            <Button
+              variant="outline"
+              onClick={() => setProductDialogOpen(false)}
+              disabled={productFormSubmitting}
+            >
+              Batal
+            </Button>
+            <Button
+              className="bg-vesta-emerald hover:bg-vesta-emerald-dark text-white"
+              onClick={handleProductSubmit}
+              disabled={productFormSubmitting}
+            >
+              {productFormSubmitting ? (
+                <>
+                  <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                  {editingProduct ? "Menyimpan..." : "Menambahkan..."}
+                </>
+              ) : (
+                editingProduct ? "Simpan Perubahan" : "Tambah Produk"
+              )}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* ===== Delete Confirmation AlertDialog ===== */}
+      <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Hapus Produk?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Apakah Anda yakin ingin menghapus <strong>{deletingProduct?.name}</strong>? Produk yang dihapus tidak dapat dikembalikan.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={isDeleting}>Batal</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={handleDeleteConfirm}
+              disabled={isDeleting}
+              className="bg-destructive text-white hover:bg-destructive/90"
+            >
+              {isDeleting ? (
+                <>
+                  <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                  Menghapus...
+                </>
+              ) : (
+                "Hapus"
+              )}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }

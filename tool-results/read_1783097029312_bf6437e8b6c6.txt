@@ -1,0 +1,632 @@
+     1→"use client";
+     2→
+     3→import { useState, useEffect, useCallback } from "react";
+     4→import { Button } from "@/components/ui/button";
+     5→import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+     6→import { Badge } from "@/components/ui/badge";
+     7→import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+     8→import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+     9→import { Skeleton } from "@/components/ui/skeleton";
+    10→import { toast } from "sonner";
+    11→import { motion, AnimatePresence } from "framer-motion";
+    12→import {
+    13→  ArrowLeft, Package, Eye, Phone, MessageCircle, Globe, Clock,
+    14→  Sparkles, Plus, BarChart3, TrendingUp, User, LogOut, Inbox
+    15→} from "lucide-react";
+    16→
+    17→interface Product {
+    18→  id: string; name: string; slug: string; price: number | null; unit: string | null;
+    19→  moq: number | null; views: number; isHalal: boolean; isBpom: boolean;
+    20→  category: { name: string }; city: string | null;
+    21→}
+    22→
+    23→interface AnalyticsData {
+    24→  stats: { waClicks: number; phoneClicks: number; websiteClicks: number; totalProductViews: number; totalProducts: number };
+    25→  recentClicks: { id: string; clickType: string; productName: string; createdAt: string }[];
+    26→}
+    27→
+    28→interface HighlightAd {
+    29→  id: string; status: string; createdAt: string; expiresAt: string | null;
+    30→  product: { name: string; slug: string };
+    31→}
+    32→
+    33→interface SupplierDashboardProps {
+    34→  supplierId: string;
+    35→  supplierName: string;
+    36→  onLogout: () => void;
+    37→  onBack: () => void;
+    38→}
+    39→
+    40→const CLICK_TYPE_LABELS: Record<string, { label: string; icon: React.ReactNode; color: string }> = {
+    41→  wa: { label: "WhatsApp", icon: <MessageCircle className="h-3.5 w-3.5" />, color: "text-green-600 bg-green-50" },
+    42→  phone: { label: "Telepon", icon: <Phone className="h-3.5 w-3.5" />, color: "text-sky-600 bg-sky-50" },
+    43→  website: { label: "Website", icon: <Globe className="h-3.5 w-3.5" />, color: "text-violet-600 bg-violet-50" },
+    44→  product_view: { label: "Dilihat", icon: <Eye className="h-3.5 w-3.5" />, color: "text-gray-600 bg-gray-50" },
+    45→};
+    46→
+    47→const CATEGORY_BORDER_COLORS: Record<string, string> = {
+    48→  "Tepung": "border-l-amber-400",
+    49→  "Gula": "border-l-pink-400",
+    50→  "Minyak": "border-l-yellow-400",
+    51→  "Bumbu & Rempah": "border-l-red-400",
+    52→  "Susu & Tepung Susu": "border-l-sky-300",
+    53→  "Telur": "border-l-orange-300",
+    54→  "Mentega & Margarin": "border-l-yellow-300",
+    55→  "Cokelat & Kakao": "border-l-amber-700",
+    56→  "Pengawet & Pewarna": "border-l-teal-400",
+    57→  "Kemasan": "border-l-slate-400",
+    58→  "Bahan Kue": "border-l-rose-400",
+    59→  "Minuman & Sirup": "border-l-cyan-400",
+    60→};
+    61→
+    62→const CATEGORY_GRADIENTS: Record<string, string> = {
+    63→  "Tepung": "from-amber-100 to-orange-50",
+    64→  "Gula": "from-pink-100 to-rose-50",
+    65→  "Minyak": "from-yellow-100 to-amber-50",
+    66→  "Bumbu & Rempah": "from-red-100 to-orange-50",
+    67→  "Susu & Tepung Susu": "from-sky-100 to-blue-50",
+    68→  "Telur": "from-orange-100 to-amber-50",
+    69→  "Mentega & Margarin": "from-yellow-100 to-lime-50",
+    70→  "Cokelat & Kakao": "from-amber-200 to-yellow-100",
+    71→  "Pengawet & Pewarna": "from-teal-100 to-cyan-50",
+    72→  "Kemasan": "from-slate-100 to-gray-50",
+    73→  "Bahan Kue": "from-rose-100 to-pink-50",
+    74→  "Minuman & Sirup": "from-cyan-100 to-sky-50",
+    75→};
+    76→
+    77→const tabVariants = {
+    78→  hidden: { opacity: 0, y: 8 },
+    79→  visible: { opacity: 1, y: 0, transition: { duration: 0.3, ease: "easeOut" } },
+    80→  exit: { opacity: 0, y: -4, transition: { duration: 0.15 } },
+    81→};
+    82→
+    83→export function SupplierDashboard({ supplierId, supplierName, onLogout, onBack }: SupplierDashboardProps) {
+    84→  const [activeTab, setActiveTab] = useState("overview");
+    85→  const [analytics, setAnalytics] = useState<AnalyticsData | null>(null);
+    86→  const [products, setProducts] = useState<Product[]>([]);
+    87→  const [ads, setAds] = useState<HighlightAd[]>([]);
+    88→  const [loading, setLoading] = useState(true);
+    89→  const [submittingAd, setSubmittingAd] = useState(false);
+    90→  const [selectedProduct, setSelectedProduct] = useState("");
+    91→
+    92→  const fetchDashboardData = useCallback(async () => {
+    93→    setLoading(true);
+    94→    try {
+    95→      const [analyticsRes, productsRes, adsRes] = await Promise.all([
+    96→        fetch(`/api/supplier/analytics?supplierId=${supplierId}`),
+    97→        fetch(`/api/products?supplierId=${supplierId}&limit=100&sort=newest`),
+    98→        fetch(`/api/supplier/highlight-ads?supplierId=${supplierId}`),
+    99→      ]);
+   100→
+   101→      if (analyticsRes.ok) {
+   102→        const data = await analyticsRes.json();
+   103→        setAnalytics(data);
+   104→      }
+   105→      if (productsRes.ok) {
+   106→        const data = await productsRes.json();
+   107→        setProducts(data.products || []);
+   108→      }
+   109→      if (adsRes.ok) {
+   110→        const data = await adsRes.json();
+   111→        setAds(data.ads || []);
+   112→      }
+   113→    } catch (err) {
+   114→      console.error("Failed to fetch dashboard data:", err);
+   115→    } finally {
+   116→      setLoading(false);
+   117→    }
+   118→  }, [supplierId]);
+   119→
+   120→  useEffect(() => { fetchDashboardData(); }, [fetchDashboardData]);
+   121→
+   122→  const handleAdSubmit = async () => {
+   123→    if (!selectedProduct) { toast.error("Pilih produk terlebih dahulu"); return; }
+   124→    setSubmittingAd(true);
+   125→    try {
+   126→      const res = await fetch("/api/supplier/highlight-ads", {
+   127→        method: "POST",
+   128→        headers: { "Content-Type": "application/json" },
+   129→        body: JSON.stringify({ supplierId, productId: selectedProduct }),
+   130→      });
+   131→      const data = await res.json();
+   132→      if (res.ok) {
+   133→        toast.success("Iklan sorot berhasil diajukan!");
+   134→        setSelectedProduct("");
+   135→        fetchDashboardData();
+   136→      } else {
+   137→        toast.error(data.error || "Gagal mengajukan iklan");
+   138→      }
+   139→    } catch {
+   140→      toast.error("Terjadi kesalahan");
+   141→    } finally {
+   142→      setSubmittingAd(false);
+   143→    }
+   144→  };
+   145→
+   146→  const formatPrice = (price: number | null) => {
+   147→    if (!price) return "Hubungi Supplier";
+   148→    return new Intl.NumberFormat("id-ID", { style: "currency", currency: "IDR", minimumFractionDigits: 0 }).format(price);
+   149→  };
+   150→
+   151→  const formatDate = (dateStr: string) => {
+   152→    return new Date(dateStr).toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
+   153→  };
+   154→
+   155→  const formatRelativeTime = (dateStr: string) => {
+   156→    const now = Date.now();
+   157→    const diff = now - new Date(dateStr).getTime();
+   158→    const mins = Math.floor(diff / 60000);
+   159→    if (mins < 1) return "Baru saja";
+   160→    if (mins < 60) return `${mins} menit lalu`;
+   161→    const hours = Math.floor(mins / 60);
+   162→    if (hours < 24) return `${hours} jam lalu`;
+   163→    const days = Math.floor(hours / 24);
+   164→    return `${days} hari lalu`;
+   165→  };
+   166→
+   167→  const statusBadge = (status: string) => {
+   168→    const map: Record<string, { label: string; variant: "default" | "secondary" | "destructive" | "outline"; className?: string }> = {
+   169→      pending: { label: "Menunggu", variant: "secondary", className: "bg-amber-100 text-amber-700 border-amber-200 hover:bg-amber-100" },
+   170→      active: { label: "Aktif", variant: "default", className: "bg-emerald-100 text-emerald-700 border-emerald-200 hover:bg-emerald-100" },
+   171→      rejected: { label: "Ditolak", variant: "destructive", className: "bg-red-100 text-red-700 border-red-200 hover:bg-red-100" },
+   172→    };
+   173→    const s = map[status] || { label: status, variant: "outline" as const };
+   174→    return <Badge variant={s.variant} className={s.className}>{s.label}</Badge>;
+   175→  };
+   176→
+   177→  // Prepare daily click data for analytics bar chart
+   178→  const getDailyClickData = () => {
+   179→    if (!analytics?.recentClicks.length) return [];
+   180→    const dayMap: Record<string, number> = {};
+   181→    const now = new Date();
+   182→    for (let i = 6; i >= 0; i--) {
+   183→      const d = new Date(now);
+   184→      d.setDate(d.getDate() - i);
+   185→      const key = d.toISOString().slice(0, 10);
+   186→      dayMap[key] = 0;
+   187→    }
+   188→    analytics.recentClicks.forEach((click) => {
+   189→      const key = new Date(click.createdAt).toISOString().slice(0, 10);
+   190→      if (key in dayMap) dayMap[key]++;
+   191→    });
+   192→    return Object.entries(dayMap).map(([date, count]) => ({
+   193→      date: new Date(date).toLocaleDateString("id-ID", { weekday: "short", day: "numeric" }),
+   194→      count,
+   195→    }));
+   196→  };
+   197→
+   198→  const dailyData = getDailyClickData();
+   199→  const maxClicks = Math.max(...dailyData.map(d => d.count), 1);
+   200→
+   201→  return (
+   202→    <div className="min-h-screen bg-gradient-to-b from-gray-50/80 to-background">
+   203→      {/* Gradient Header Bar */}
+   204→      <div className="sticky top-16 z-40 bg-gradient-to-r from-vesta-emerald via-emerald-600 to-teal-600 shadow-lg shadow-emerald-900/10">
+   205→        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-4 flex items-center justify-between">
+   206→          <div className="flex items-center gap-3">
+   207→            <Button
+   208→              variant="ghost"
+   209→              size="icon"
+   210→              onClick={onBack}
+   211→              className="text-white/80 hover:text-white hover:bg-white/15"
+   212→            >
+   213→              <ArrowLeft className="h-5 w-5" />
+   214→            </Button>
+   215→            <div className="flex items-center gap-3">
+   216→              <div className="h-9 w-9 rounded-full bg-white/20 backdrop-blur-sm flex items-center justify-center ring-2 ring-white/30">
+   217→                <User className="h-4.5 w-4.5 text-white" />
+   218→              </div>
+   219→              <div>
+   220→                <h1 className="text-base sm:text-lg font-bold text-white">Dashboard Supplier</h1>
+   221→                <p className="text-[11px] sm:text-xs text-white/70">{supplierName}</p>
+   222→              </div>
+   223→            </div>
+   224→          </div>
+   225→          <Button
+   226→            variant="ghost"
+   227→            size="sm"
+   228→            onClick={onLogout}
+   229→            className="text-white/70 hover:text-white hover:bg-white/15 gap-1.5"
+   230→          >
+   231→            <LogOut className="h-4 w-4" />
+   232→            <span className="hidden sm:inline text-sm">Keluar</span>
+   233→          </Button>
+   234→        </div>
+   235→      </div>
+   236→
+   237→      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-6">
+   238→        {loading ? (
+   239→          <div className="space-y-4">
+   240→            <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+   241→              {Array.from({ length: 4 }).map((_, i) => (
+   242→                <Skeleton key={i} className="h-28 w-full rounded-xl" />
+   243→              ))}
+   244→            </div>
+   245→            <Skeleton className="h-72 w-full rounded-xl" />
+   246→          </div>
+   247→        ) : (
+   248→          <Tabs value={activeTab} onValueChange={setActiveTab}>
+   249→            <TabsList className="mb-6 bg-white/80 backdrop-blur-sm border border-vesta-sage/60 p-1 h-auto gap-1 shadow-sm">
+   250→              <TabsTrigger value="overview" className="text-xs sm:text-sm data-[state=active]:bg-vesta-emerald data-[state=active]:text-white data-[state=active]:shadow-sm rounded-md px-3 sm:px-4 py-2 transition-all">
+   251→                <BarChart3 className="h-4 w-4 mr-1.5" />
+   252→                <span className="hidden xs:inline">Ringkasan</span>
+   253→              </TabsTrigger>
+   254→              <TabsTrigger value="products" className="text-xs sm:text-sm data-[state=active]:bg-vesta-emerald data-[state=active]:text-white data-[state=active]:shadow-sm rounded-md px-3 sm:px-4 py-2 transition-all">
+   255→                <Package className="h-4 w-4 mr-1.5" />
+   256→                <span className="hidden xs:inline">Produk</span>
+   257→              </TabsTrigger>
+   258→              <TabsTrigger value="ads" className="text-xs sm:text-sm data-[state=active]:bg-vesta-emerald data-[state=active]:text-white data-[state=active]:shadow-sm rounded-md px-3 sm:px-4 py-2 transition-all">
+   259→                <Sparkles className="h-4 w-4 mr-1.5" />
+   260→                <span className="hidden xs:inline">Iklan Sorot</span>
+   261→              </TabsTrigger>
+   262→              <TabsTrigger value="analytics" className="text-xs sm:text-sm data-[state=active]:bg-vesta-emerald data-[state=active]:text-white data-[state=active]:shadow-sm rounded-md px-3 sm:px-4 py-2 transition-all">
+   263→                <TrendingUp className="h-4 w-4 mr-1.5" />
+   264→                <span className="hidden xs:inline">Analitik</span>
+   265→              </TabsTrigger>
+   266→            </TabsList>
+   267→
+   268→            <AnimatePresence mode="wait">
+   269→              {/* Overview */}
+   270→              {activeTab === "overview" && (
+   271→                <motion.div key="overview" variants={tabVariants} initial="hidden" animate="visible" exit="exit">
+   272→                  <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+   273→                    {[
+   274→                      { label: "Total Produk", value: analytics?.stats.totalProducts || 0, icon: Package, color: "text-vesta-emerald bg-vesta-emerald/10", ring: "ring-vesta-emerald/20" },
+   275→                      { label: "Total Tampilan", value: analytics?.stats.totalProductViews || 0, icon: Eye, color: "text-sky-600 bg-sky-50", ring: "ring-sky-500/20" },
+   276→                      { label: "Klik WhatsApp", value: analytics?.stats.waClicks || 0, icon: MessageCircle, color: "text-green-600 bg-green-50", ring: "ring-green-500/20" },
+   277→                      { label: "Klik Telepon", value: analytics?.stats.phoneClicks || 0, icon: Phone, color: "text-amber-600 bg-amber-50", ring: "ring-amber-500/20" },
+   278→                    ].map((stat, idx) => (
+   279→                      <motion.div
+   280→                        key={stat.label}
+   281→                        initial={{ opacity: 0, y: 16 }}
+   282→                        animate={{ opacity: 1, y: 0 }}
+   283→                        transition={{ duration: 0.35, delay: idx * 0.08, ease: "easeOut" }}
+   284→                      >
+   285→                        <Card className="border-0 shadow-sm hover:shadow-md transition-shadow duration-200">
+   286→                          <CardContent className="p-4 sm:p-5">
+   287→                            <div className="flex items-center gap-3">
+   288→                              <div className={`flex h-11 w-11 items-center justify-center rounded-xl ${stat.color} ring-4 ${stat.ring} shrink-0`}>
+   289→                                <stat.icon className="h-5 w-5" />
+   290→                              </div>
+   291→                              <div className="min-w-0">
+   292→                                <p className="text-2xl font-bold text-foreground leading-tight">{stat.value.toLocaleString("id-ID")}</p>
+   293→                                <p className="text-[11px] sm:text-xs text-muted-foreground mt-0.5 truncate">{stat.label}</p>
+   294→                              </div>
+   295→                            </div>
+   296→                          </CardContent>
+   297→                        </Card>
+   298→                      </motion.div>
+   299→                    ))}
+   300→                  </div>
+   301→
+   302→                  {/* Recent Activity */}
+   303→                  <Card className="border-0 shadow-sm">
+   304→                    <CardHeader className="pb-2">
+   305→                      <CardTitle className="text-sm font-semibold flex items-center gap-2">
+   306→                        <Clock className="h-4 w-4 text-muted-foreground" />
+   307→                        Aktivitas Terkini
+   308→                      </CardTitle>
+   309→                    </CardHeader>
+   310→                    <CardContent>
+   311→                      {analytics?.recentClicks.length === 0 ? (
+   312→                        <div className="flex flex-col items-center justify-center py-10 text-center">
+   313→                          <Inbox className="h-10 w-10 text-muted-foreground/20 mb-3" />
+   314→                          <p className="text-sm text-muted-foreground">Belum ada aktivitas</p>
+   315→                          <p className="text-xs text-muted-foreground/60 mt-1">Aktivitas akan muncul ketika pembeli melihat produk Anda</p>
+   316→                        </div>
+   317→                      ) : (
+   318→                        <div className="space-y-1 max-h-80 overflow-y-auto scrollbar-thin">
+   319→                          {analytics?.recentClicks.slice(0, 5).map((click, idx) => {
+   320→                            const ct = CLICK_TYPE_LABELS[click.clickType] || CLICK_TYPE_LABELS.product_view;
+   321→                            return (
+   322→                              <motion.div
+   323→                                key={click.id}
+   324→                                initial={{ opacity: 0, x: -8 }}
+   325→                                animate={{ opacity: 1, x: 0 }}
+   326→                                transition={{ duration: 0.25, delay: idx * 0.05 }}
+   327→                                className="flex items-center gap-3 py-2.5 px-3 rounded-lg hover:bg-muted/60 transition-colors group"
+   328→                              >
+   329→                                <div className={`flex h-8 w-8 items-center justify-center rounded-lg ${ct.color} shrink-0`}>
+   330→                                  {ct.icon}
+   331→                                </div>
+   332→                                <div className="flex-1 min-w-0">
+   333→                                  <p className="text-sm font-medium truncate group-hover:text-vesta-emerald transition-colors">{click.productName}</p>
+   334→                                  <p className="text-[11px] text-muted-foreground">{ct.label}</p>
+   335→                                </div>
+   336→                                <p className="text-[10px] text-muted-foreground/70 shrink-0">{formatRelativeTime(click.createdAt)}</p>
+   337→                              </motion.div>
+   338→                            );
+   339→                          })}
+   340→                        </div>
+   341→                      )}
+   342→                    </CardContent>
+   343→                  </Card>
+   344→                </motion.div>
+   345→              )}
+   346→
+   347→              {/* Products */}
+   348→              {activeTab === "products" && (
+   349→                <motion.div key="products" variants={tabVariants} initial="hidden" animate="visible" exit="exit">
+   350→                  <div className="flex items-center justify-between mb-4">
+   351→                    <h3 className="text-base font-semibold">Produk Saya <span className="text-muted-foreground font-normal">({products.length})</span></h3>
+   352→                    <Button size="sm" className="bg-vesta-emerald hover:bg-vesta-emerald-dark text-white shadow-sm"
+   353→                      onClick={() => toast.info("Fitur tambah produk akan segera tersedia")}>
+   354→                      <Plus className="h-4 w-4 mr-1.5" /> Tambah Produk
+   355→                    </Button>
+   356→                  </div>
+   357→
+   358→                  {products.length === 0 ? (
+   359→                    <Card className="border-0 shadow-sm">
+   360→                      <div className="flex flex-col items-center justify-center py-16 text-center">
+   361→                        <div className="h-16 w-16 rounded-2xl bg-vesta-emerald/10 flex items-center justify-center mb-4">
+   362→                          <Package className="h-8 w-8 text-vesta-emerald/40" />
+   363→                        </div>
+   364→                        <p className="font-medium text-muted-foreground">Belum ada produk</p>
+   365→                        <p className="text-sm text-muted-foreground/60 mt-1 max-w-xs">Tambahkan produk pertama Anda untuk mulai mendapatkan order</p>
+   366→                      </div>
+   367→                    </Card>
+   368→                  ) : (
+   369→                    <div className="space-y-3">
+   370→                      {products.map((product, idx) => {
+   371→                        const gradient = CATEGORY_GRADIENTS[product.category.name] || "from-gray-100 to-gray-50";
+   372→                        const borderCol = CATEGORY_BORDER_COLORS[product.category.name] || "border-l-gray-300";
+   373→                        return (
+   374→                          <motion.div
+   375→                            key={product.id}
+   376→                            initial={{ opacity: 0, y: 10 }}
+   377→                            animate={{ opacity: 1, y: 0 }}
+   378→                            transition={{ duration: 0.3, delay: idx * 0.04 }}
+   379→                          >
+   380→                            <Card className={`hover:shadow-md transition-all duration-200 border-l-4 ${borderCol} border-t-0 border-r-0 border-b-0 group`}>
+   381→                              <CardContent className="p-4 flex gap-4 items-center">
+   382→                                {/* Image Placeholder */}
+   383→                                <div className={`h-14 w-14 sm:h-16 sm:w-16 rounded-xl bg-gradient-to-br ${gradient} flex items-center justify-center shrink-0 shadow-sm`}>
+   384→                                  <span className="text-xl sm:text-2xl font-bold text-foreground/20">
+   385→                                    {product.name.charAt(0)}
+   386→                                  </span>
+   387→                                </div>
+   388→
+   389→                                {/* Product Info */}
+   390→                                <div className="flex-1 min-w-0">
+   391→                                  <h4 className="text-sm font-semibold truncate group-hover:text-vesta-emerald transition-colors">{product.name}</h4>
+   392→                                  <div className="flex flex-wrap items-center gap-1.5 mt-1.5">
+   393→                                    <Badge variant="outline" className="text-[10px] h-5 font-medium">{product.category.name}</Badge>
+   394→                                    {product.isHalal && <Badge variant="outline" className="text-[10px] h-5 border-emerald-300 text-emerald-700">Halal</Badge>}
+   395→                                    {product.isBpom && <Badge variant="outline" className="text-[10px] h-5 border-sky-300 text-sky-700">BPOM</Badge>}
+   396→                                  </div>
+   397→                                  <div className="flex flex-wrap items-center gap-x-4 gap-y-1 mt-1.5 text-[11px] text-muted-foreground">
+   398→                                    {product.city && <span className="flex items-center gap-1"><span className="inline-block h-1.5 w-1.5 rounded-full bg-muted-foreground/40" />{product.city}</span>}
+   399→                                    {product.moq && <span>MOQ: {product.moq}{product.unit ? ` ${product.unit}` : ""}</span>}
+   400→                                  </div>
+   401→                                </div>
+   402→
+   403→                                {/* Price & Views */}
+   404→                                <div className="text-right shrink-0 hidden sm:block">
+   405→                                  <p className="text-sm font-bold text-vesta-emerald">{formatPrice(product.price)}</p>
+   406→                                  <div className="flex items-center gap-1 justify-end mt-1 text-[11px] text-muted-foreground">
+   407→                                    <Eye className="h-3 w-3" />
+   408→                                    <span>{product.views}x dilihat</span>
+   409→                                  </div>
+   410→                                </div>
+   411→                              </CardContent>
+   412→                            </Card>
+   413→                          </motion.div>
+   414→                        );
+   415→                      })}
+   416→                    </div>
+   417→                  )}
+   418→                </motion.div>
+   419→              )}
+   420→
+   421→              {/* Iklan Sorot */}
+   422→              {activeTab === "ads" && (
+   423→                <motion.div key="ads" variants={tabVariants} initial="hidden" animate="visible" exit="exit">
+   424→                  {/* Submit Form */}
+   425→                  <Card className="mb-6 border-0 shadow-sm bg-gradient-to-r from-amber-50/80 to-orange-50/60 ring-1 ring-amber-200/50">
+   426→                    <CardHeader className="pb-3">
+   427→                      <CardTitle className="text-base flex items-center gap-2">
+   428→                        <div className="h-8 w-8 rounded-lg bg-vesta-amber/15 flex items-center justify-center">
+   429→                          <Sparkles className="h-4.5 w-4.5 text-vesta-amber-dark" />
+   430→                        </div>
+   431→                        Ajukan Iklan Sorot
+   432→                      </CardTitle>
+   433→                    </CardHeader>
+   434→                    <CardContent>
+   435→                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+   436→                        <div className="sm:col-span-1">
+   437→                          <label className="text-sm font-medium mb-1.5 block">Pilih Produk</label>
+   438→                          <Select value={selectedProduct} onValueChange={setSelectedProduct}>
+   439→                            <SelectTrigger>
+   440→                              <SelectValue placeholder="Pilih produk..." />
+   441→                            </SelectTrigger>
+   442→                            <SelectContent>
+   443→                              {products.filter(p => !ads.some(a => a.productId === p.id && a.status !== 'rejected')).map((p) => (
+   444→                                <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>
+   445→                              ))}
+   446→                            </SelectContent>
+   447→                          </Select>
+   448→                        </div>
+   449→                        <div className="flex flex-col justify-end">
+   450→                          <div className="p-4 rounded-xl bg-white border border-amber-100 text-center shadow-sm">
+   451→                            <p className="text-[10px] text-muted-foreground uppercase tracking-wider mb-1">Biaya per hari</p>
+   452→                            <p className="text-xl font-bold text-vesta-emerald">Rp15.000</p>
+   453→                            <p className="text-[10px] text-muted-foreground mt-0.5">Maks 5 produk</p>
+   454→                          </div>
+   455→                        </div>
+   456→                        <div className="flex flex-col justify-end gap-2">
+   457→                          {/* Dummy QR Code */}
+   458→                          <div className="h-16 rounded-xl bg-white flex items-center justify-center text-xs text-muted-foreground border border-amber-100 shadow-sm">
+   459→                            <div className="text-center">
+   460→                              <svg className="h-6 w-6 mx-auto mb-0.5 text-gray-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="3" height="3"/><rect x="18" y="14" width="3" height="3"/><rect x="14" y="18" width="3" height="3"/><rect x="18" y="18" width="3" height="3"/></svg>
+   461→                              QR Code Pembayaran
+   462→                            </div>
+   463→                          </div>
+   464→                          <Button
+   465→                            className="bg-vesta-emerald hover:bg-vesta-emerald-dark text-white shadow-sm"
+   466→                            onClick={handleAdSubmit}
+   467→                            disabled={!selectedProduct || submittingAd}
+   468→                          >
+   469→                            {submittingAd ? "Mengajukan..." : "Ajukan Iklan"}
+   470→                          </Button>
+   471→                        </div>
+   472→                      </div>
+   473→                    </CardContent>
+   474→                  </Card>
+   475→
+   476→                  {/* Ads List */}
+   477→                  <h3 className="text-base font-semibold mb-3">Riwayat Iklan Sorot</h3>
+   478→                  {ads.length === 0 ? (
+   479→                    <Card className="border-0 shadow-sm">
+   480→                      <div className="flex flex-col items-center justify-center py-14 text-center">
+   481→                        <div className="h-16 w-16 rounded-2xl bg-vesta-amber/10 flex items-center justify-center mb-4">
+   482→                          <Sparkles className="h-8 w-8 text-vesta-amber/30" />
+   483→                        </div>
+   484→                        <p className="font-medium text-muted-foreground">Belum ada iklan sorot</p>
+   485→                        <p className="text-sm text-muted-foreground/60 mt-1">Ajukan iklan sorot untuk menampilkan produk Anda di halaman utama</p>
+   486→                      </div>
+   487→                    </Card>
+   488→                  ) : (
+   489→                    <div className="space-y-3">
+   490→                      {ads.map((ad, idx) => {
+   491→                        const statusConfig: Record<string, { dotColor: string; lineColor: string; bgColor: string }> = {
+   492→                          pending: { dotColor: "bg-amber-400", lineColor: "bg-amber-200", bgColor: "from-amber-50/50" },
+   493→                          active: { dotColor: "bg-emerald-400", lineColor: "bg-emerald-200", bgColor: "from-emerald-50/50" },
+   494→                          rejected: { dotColor: "bg-red-400", lineColor: "bg-red-200", bgColor: "from-red-50/50" },
+   495→                        };
+   496→                        const cfg = statusConfig[ad.status] || statusConfig.pending;
+   497→
+   498→                        return (
+   499→                          <motion.div
+   500→                            key={ad.id}
+   501→                            initial={{ opacity: 0, y: 8 }}
+   502→                            animate={{ opacity: 1, y: 0 }}
+   503→                            transition={{ duration: 0.25, delay: idx * 0.05 }}
+   504→                          >
+   505→                            <Card className={`border-0 shadow-sm hover:shadow-md transition-all duration-200 bg-gradient-to-r ${cfg.bgColor} to-transparent`}>
+   506→                              <CardContent className="p-4 flex items-center gap-4">
+   507→                                {/* Status Timeline Indicator */}
+   508→                                <div className="flex flex-col items-center gap-0 shrink-0">
+   509→                                  <div className={`h-3 w-3 rounded-full ${cfg.dotColor} ring-4 ring-white`} />
+   510→                                  <div className={`w-0.5 h-8 ${cfg.lineColor}`} />
+   511→                                </div>
+   512→
+   513→                                {/* Content */}
+   514→                                <div className="flex-1 min-w-0">
+   515→                                  <h4 className="text-sm font-semibold truncate">{ad.product.name}</h4>
+   516→                                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mt-1 text-[11px] text-muted-foreground">
+   517→                                    <span>Diajukan: {formatDate(ad.createdAt)}</span>
+   518→                                    {ad.expiresAt && ad.status === "active" && (
+   519→                                      <span className="text-emerald-600 flex items-center gap-1">
+   520→                                        <Clock className="h-3 w-3" /> Sampai: {formatDate(ad.expiresAt)}
+   521→                                      </span>
+   522→                                    )}
+   523→                                  </div>
+   524→                                </div>
+   525→
+   526→                                {statusBadge(ad.status)}
+   527→                              </CardContent>
+   528→                            </Card>
+   529→                          </motion.div>
+   530→                        );
+   531→                      })}
+   532→                    </div>
+   533→                  )}
+   534→                </motion.div>
+   535→              )}
+   536→
+   537→              {/* Analytics */}
+   538→              {activeTab === "analytics" && (
+   539→                <motion.div key="analytics" variants={tabVariants} initial="hidden" animate="visible" exit="exit">
+   540→                  {/* Visual Stat Cards */}
+   541→                  <div className="grid grid-cols-3 gap-3 sm:gap-4 mb-6">
+   542→                    {[
+   543→                      { label: "Klik WhatsApp", value: analytics?.stats.waClicks || 0, icon: MessageCircle, color: "text-green-600", bg: "bg-green-50", ring: "ring-green-500/20" },
+   544→                      { label: "Klik Telepon", value: analytics?.stats.phoneClicks || 0, icon: Phone, color: "text-sky-600", bg: "bg-sky-50", ring: "ring-sky-500/20" },
+   545→                      { label: "Klik Website", value: analytics?.stats.websiteClicks || 0, icon: Globe, color: "text-violet-600", bg: "bg-violet-50", ring: "ring-violet-500/20" },
+   546→                    ].map((stat, idx) => (
+   547→                      <motion.div
+   548→                        key={stat.label}
+   549→                        initial={{ opacity: 0, scale: 0.95 }}
+   550→                        animate={{ opacity: 1, scale: 1 }}
+   551→                        transition={{ duration: 0.3, delay: idx * 0.08 }}
+   552→                      >
+   553→                        <Card className="border-0 shadow-sm text-center">
+   554→                          <CardContent className="p-4 sm:p-5">
+   555→                            <div className={`flex h-10 w-10 sm:h-12 sm:w-12 items-center justify-center rounded-xl ${stat.bg} ring-4 ${stat.ring} mx-auto mb-2`}>
+   556→                              <stat.icon className={`h-5 w-5 sm:h-6 sm:w-6 ${stat.color}`} />
+   557→                            </div>
+   558→                            <p className="text-2xl sm:text-3xl font-bold text-foreground">{stat.value.toLocaleString("id-ID")}</p>
+   559→                            <p className="text-[11px] text-muted-foreground mt-0.5">{stat.label}</p>
+   560→                          </CardContent>
+   561→                        </Card>
+   562→                      </motion.div>
+   563→                    ))}
+   564→                  </div>
+   565→
+   566→                  {/* Klik per Hari - CSS Bar Chart */}
+   567→                  {dailyData.length > 0 && (
+   568→                    <Card className="border-0 shadow-sm mb-6">
+   569→                      <CardHeader className="pb-3">
+   570→                        <CardTitle className="text-sm font-semibold flex items-center gap-2">
+   571→                          <BarChart3 className="h-4 w-4 text-muted-foreground" />
+   572→                          Klik per Hari (7 Hari Terakhir)
+   573→                        </CardTitle>
+   574→                      </CardHeader>
+   575→                      <CardContent>
+   576→                        <div className="flex items-end justify-between gap-2 sm:gap-3 h-36 sm:h-44">
+   577→                          {dailyData.map((day, idx) => (
+   578→                            <motion.div
+   579→                              key={day.date}
+   580→                              className="flex-1 flex flex-col items-center gap-2"
+   581→                              initial={{ opacity: 0, y: 12 }}
+   582→                              animate={{ opacity: 1, y: 0 }}
+   583→                              transition={{ duration: 0.35, delay: idx * 0.06 }}
+   584→                            >
+   585→                              <span className="text-xs font-semibold text-foreground">{day.count}</span>
+   586→                              <div className="w-full max-w-[40px] rounded-t-lg bg-gradient-to-t from-vesta-emerald to-emerald-400 relative overflow-hidden" style={{ height: `${Math.max((day.count / maxClicks) * 100, 4)}%` }}>
+   587→                                <div className="absolute inset-0 bg-gradient-to-r from-white/20 to-transparent" />
+   588→                              </div>
+   589→                              <span className="text-[10px] sm:text-xs text-muted-foreground text-center leading-tight">{day.date}</span>
+   590→                            </motion.div>
+   591→                          ))}
+   592→                        </div>
+   593→                      </CardContent>
+   594→                    </Card>
+   595→                  )}
+   596→
+   597→                  {/* All Activities */}
+   598→                  <Card className="border-0 shadow-sm">
+   599→                    <CardHeader className="pb-3">
+   600→                      <CardTitle className="text-sm font-semibold">
+   601→                        Semua Aktivitas <span className="text-muted-foreground font-normal">({analytics?.recentClicks.length || 0})</span>
+   602→                      </CardTitle>
+   603→                    </CardHeader>
+   604→                    <CardContent>
+   605→                      <div className="space-y-1 max-h-96 overflow-y-auto scrollbar-thin">
+   606→                        {analytics?.recentClicks.map((click) => {
+   607→                          const ct = CLICK_TYPE_LABELS[click.clickType] || CLICK_TYPE_LABELS.product_view;
+   608→                          return (
+   609→                            <div key={click.id} className="flex items-center gap-3 py-2.5 px-3 rounded-lg hover:bg-muted/60 transition-colors border-b border-border/30 last:border-0">
+   610→                              <div className={`flex h-8 w-8 items-center justify-center rounded-lg ${ct.color} shrink-0`}>
+   611→                                {ct.icon}
+   612→                              </div>
+   613→                              <div className="flex-1 min-w-0">
+   614→                                <p className="text-sm font-medium truncate">{click.productName}</p>
+   615→                                <p className="text-[11px] text-muted-foreground">{ct.label}</p>
+   616→                              </div>
+   617→                              <p className="text-[10px] text-muted-foreground/60 shrink-0">{formatRelativeTime(click.createdAt)}</p>
+   618→                            </div>
+   619→                          );
+   620→                        })}
+   621→                      </div>
+   622→                    </CardContent>
+   623→                  </Card>
+   624→                </motion.div>
+   625→              )}
+   626→            </AnimatePresence>
+   627→          </Tabs>
+   628→        )}
+   629→      </div>
+   630→    </div>
+   631→  );
+   632→}

@@ -15,6 +15,7 @@ model User {
   role         String   @default("supplier") // admin, supplier
   companyName  String?
   phone        String?
+  whatsapp     String?
   address      String?
   city         String?  // Jakarta, Bogor, Depok, Tangerang, Bekasi
   website      String?

@@ -6,6 +6,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { motion } from "framer-motion";
+import { RevealOnScroll } from "@/components/ui/reveal-on-scroll";
 
 const ICON_MAP: Record<string, LucideIcon> = {
   Wheat, Candy, Droplets, Flame, Milk, Egg, Beef,
@@ -48,15 +49,17 @@ export function CategoryGrid({ categories, onCategoryClick }: CategoryGridProps)
   return (
     <section id="kategori" className="py-16 sm:py-20">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        {/* Section Header */}
-        <div className="text-center mb-10 sm:mb-12">
-          <h2 className="text-2xl sm:text-3xl font-bold text-foreground tracking-tight mb-3">
-            Jelajahi Kategori
-          </h2>
-          <p className="text-muted-foreground max-w-xl mx-auto">
-            Temukan bahan baku berdasarkan kategori yang kamu butuhkan untuk bisnis F&B-mu
-          </p>
-        </div>
+        <RevealOnScroll>
+          {/* Section Header */}
+          <div className="text-center mb-10 sm:mb-12">
+            <h2 className="text-2xl sm:text-3xl font-bold text-foreground tracking-tight mb-3">
+              Jelajahi Kategori
+            </h2>
+            <p className="text-muted-foreground max-w-xl mx-auto">
+              Temukan bahan baku berdasarkan kategori yang kamu butuhkan untuk bisnis F&B-mu
+            </p>
+          </div>
+        </RevealOnScroll>
 
         {/* Category Grid */}
         <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3 sm:gap-4">
@@ -82,14 +85,14 @@ export function CategoryGrid({ categories, onCategoryClick }: CategoryGridProps)
                       onCategoryClick(category.slug);
                     }
                   }}
-                  className={`group relative flex flex-col items-center gap-2.5 p-4 sm:p-5 rounded-xl border border-gray-100 bg-white transition-shadow duration-300 hover:shadow-lg hover:shadow-black/5 ${isEmpty ? "opacity-50 grayscale-[20%] pointer-events-none" : ""}`}
+                  className={`group relative flex flex-col items-center gap-2.5 p-4 sm:p-5 rounded-xl border border-gray-100 bg-white transition-all duration-300 hover:shadow-lg hover:shadow-black/5 ${isEmpty ? "opacity-50 grayscale-[20%] pointer-events-none" : ""} active:scale-[0.97] sm:active:scale-100`}
                 >
-                  {/* Top accent stripe */}
-                  <div className={`absolute inset-x-0 top-0 h-[3px] rounded-t-xl ${accent.accent}`} />
+                  {/* Top accent stripe — widens on hover */}
+                  <div className={`absolute inset-x-0 top-0 h-[3px] rounded-t-xl transition-all duration-300 group-hover:h-[4px] group-hover:inset-x-[-2px] ${accent.accent}`} />
 
-                  {/* Icon with per-category background shade */}
+                  {/* Icon with per-category background shade — rotates on hover */}
                   <div
-                    className={`flex h-11 w-11 items-center justify-center rounded-lg ${accent.iconBg} shadow-sm group-hover:shadow-md transition-shadow duration-300`}
+                    className={`flex h-11 w-11 items-center justify-center rounded-lg ${accent.iconBg} shadow-sm group-hover:shadow-md transition-all duration-300 group-hover:rotate-3`}
                     style={{ backgroundColor: `color-mix(in oklch, currentColor ${iconOpacity}%, white)` }}
                   >
                     <IconComponent className="h-5 w-5 text-foreground/80 group-hover:text-foreground transition-colors duration-300" />
