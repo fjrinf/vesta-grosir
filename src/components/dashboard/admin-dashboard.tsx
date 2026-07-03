@@ -28,6 +28,10 @@ import {
   ToggleLeft,
   ToggleRight,
   Ban,
+  Inbox,
+  Mail,
+  MailOpen,
+  Eye as EyeIcon,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -148,6 +152,21 @@ interface Category {
   productCount: number;
 }
 
+interface InquiryItem {
+  id: string;
+  productId: string;
+  supplierId: string;
+  buyerName: string | null;
+  buyerPhone: string | null;
+  buyerEmail: string | null;
+  message: string;
+  isRead: boolean;
+  reply: string | null;
+  createdAt: string;
+  productName: string;
+  supplierName: string;
+}
+
 interface Pagination {
   page: number;
   limit: number;
@@ -171,6 +190,19 @@ const cardItem = {
   hidden: { opacity: 0, y: 10 },
   visible: { opacity: 1, y: 0, transition: { duration: 0.25, ease: "easeOut" } },
 };
+
+function getRelativeTimeAgo(dateStr: string): string {
+  const now = Date.now();
+  const then = new Date(dateStr).getTime();
+  const diffMin = Math.floor((now - then) / 60000);
+  if (diffMin < 1) return "Baru saja";
+  if (diffMin < 60) return `${diffMin} menit lalu`;
+  const diffHr = Math.floor(diffMin / 60);
+  if (diffHr < 24) return `${diffHr} jam lalu`;
+  const diffDay = Math.floor(diffHr / 24);
+  if (diffDay < 7) return `${diffDay} hari lalu`;
+  return new Date(dateStr).toLocaleDateString("id-ID", { day: "numeric", month: "short" });
+}
 
 // --- Status Badge ---
 function StatusBadge({ status }: { status: string }) {
@@ -356,6 +388,13 @@ export function AdminDashboard({ adminId, onLogout, onBack }: AdminDashboardProp
   const [confirmToggleCatOpen, setConfirmToggleCatOpen] = useState(false);
   const [selectedCategory, setSelectedCategory] = useState<Category | null>(null);
 
+  // Inquiries state
+  const [inquiries, setInquiries] = useState<InquiryItem[]>([]);
+  const [inquiriesLoading, setInquiriesLoading] = useState(true);
+  const [inquiryFilter, setInquiryFilter] = useState<"all" | "unread">("all");
+  const [selectedInquiry, setSelectedInquiry] = useState<InquiryItem | null>(null);
+  const [inquiryDetailOpen, setInquiryDetailOpen] = useState(false);
+
   // Fetch overview stats
   const fetchStats = useCallback(async () => {
     try {
@@ -479,6 +518,26 @@ export function AdminDashboard({ adminId, onLogout, onBack }: AdminDashboardProp
   useEffect(() => {
     if (activeTab === "categories") fetchCategories();
   }, [activeTab, fetchCategories]);
+
+  // Inquiries
+  const fetchInquiries = useCallback(async () => {
+    setInquiriesLoading(true);
+    try {
+      const res = await fetch(`/api/admin/inquiries?adminId=${adminId}`);
+      if (res.ok) {
+        const data = await res.json();
+        setInquiries(data.inquiries || []);
+      }
+    } catch {
+      console.error("Failed to fetch inquiries");
+    } finally {
+      setInquiriesLoading(false);
+    }
+  }, [adminId]);
+
+  useEffect(() => {
+    if (activeTab === "inquiries") fetchInquiries();
+  }, [activeTab, fetchInquiries]);
 
   // Handle approve
   const handleApprove = async () => {
@@ -651,6 +710,7 @@ export function AdminDashboard({ adminId, onLogout, onBack }: AdminDashboardProp
               { value: "products", icon: <Package className="h-3.5 w-3.5" />, label: "Produk" },
               { value: "suppliers", icon: <Store className="h-3.5 w-3.5" />, label: "Supplier" },
               { value: "categories", icon: <Tag className="h-3.5 w-3.5" />, label: "Kategori" },
+              { value: "inquiries", icon: <Inbox className="h-3.5 w-3.5" />, label: "Pesan Masuk" },
             ].map(tab => (
               <TabsTrigger
                 key={tab.value}
@@ -1386,6 +1446,121 @@ export function AdminDashboard({ adminId, onLogout, onBack }: AdminDashboardProp
                 </div>
               </motion.div>
             )}
+            {/* ===== INQUIRIES TAB ===== */}
+            {activeTab === "inquiries" && (
+              <motion.div key="inquiries" variants={tabVariants} initial="hidden" animate="visible" exit="exit">
+                <div className="space-y-6">
+                  <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                    <div>
+                      <h1 className="text-2xl font-bold tracking-tight">Pesan Masuk</h1>
+                      <p className="text-muted-foreground mt-1">Semua pesan dari pembeli ke supplier</p>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      {[
+                        { value: "all" as const, label: "Semua" },
+                        { value: "unread" as const, label: "Belum Dibaca" },
+                      ].map(f => (
+                        <button
+                          key={f.value}
+                          onClick={() => setInquiryFilter(f.value)}
+                          className={`px-3 py-1.5 text-xs font-medium rounded-full transition-colors ${
+                            inquiryFilter === f.value
+                              ? "bg-vesta-emerald text-white"
+                              : "bg-gray-100 text-gray-600 hover:bg-gray-200"
+                          }`}
+                        >
+                          {f.value === "unread" && (
+                            <span className="inline-flex items-center gap-1">
+                              <span className="w-1.5 h-1.5 rounded-full bg-blue-400" />
+                            </span>
+                          )}
+                          {f.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Stats */}
+                  <div className="grid grid-cols-2 gap-4">
+                    <Card className="border-0 shadow-sm">
+                      <CardContent className="p-4 flex items-center gap-3">
+                        <div className="flex h-10 w-10 items-center justify-center rounded-full bg-sky-50 ring-2 ring-sky-500/20">
+                          <Mail className="h-5 w-5 text-sky-600" />
+                        </div>
+                        <div>
+                          <p className="text-2xl font-bold">{inquiries.length}</p>
+                          <p className="text-xs text-muted-foreground">Total Pesan</p>
+                        </div>
+                      </CardContent>
+                    </Card>
+                    <Card className="border-0 shadow-sm">
+                      <CardContent className="p-4 flex items-center gap-3">
+                        <div className="flex h-10 w-10 items-center justify-center rounded-full bg-blue-50 ring-2 ring-blue-500/20">
+                          <MailOpen className="h-5 w-5 text-blue-600" />
+                        </div>
+                        <div>
+                          <p className="text-2xl font-bold">{inquiries.filter(i => !i.isRead).length}</p>
+                          <p className="text-xs text-muted-foreground">Belum Dibaca</p>
+                        </div>
+                      </CardContent>
+                    </Card>
+                  </div>
+
+                  {/* Inquiry List */}
+                  {inquiriesLoading ? (
+                    <div className="space-y-3">
+                      {[1, 2, 3].map(i => (
+                        <Skeleton key={i} className="h-20 w-full rounded-xl" />
+                      ))}
+                    </div>
+                  ) : (() => {
+                    const filtered = inquiryFilter === "unread" ? inquiries.filter(i => !i.isRead) : inquiries;
+                    if (filtered.length === 0) {
+                      return (
+                        <Card className="border-0 shadow-sm">
+                          <CardContent className="py-12 flex flex-col items-center text-center">
+                            <Inbox className="h-12 w-12 text-muted-foreground/30 mb-3" />
+                            <p className="text-sm font-medium text-muted-foreground">Tidak ada pesan</p>
+                            <p className="text-xs text-muted-foreground/70 mt-1">
+                              {inquiryFilter === "unread" ? "Semua pesan sudah dibaca" : "Belum ada pesan masuk dari pembeli"}
+                            </p>
+                          </CardContent>
+                        </Card>
+                      );
+                    }
+                    return (
+                      <div className="space-y-2">
+                        {filtered.map((inq) => (
+                          <motion.div
+                            key={inq.id}
+                            initial={{ opacity: 0, y: 4 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            className="flex items-start gap-3 p-4 bg-white rounded-xl border border-gray-100 hover:shadow-md hover:border-gray-200 transition-all cursor-pointer group"
+                            onClick={() => { setSelectedInquiry(inq); setInquiryDetailOpen(true); }}
+                          >
+                            <div className={`mt-1 shrink-0 ${!inq.isRead ? "w-2.5 h-2.5 rounded-full bg-blue-500" : "w-2.5 h-2.5 rounded-full bg-gray-300"}`} />
+                            <div className="flex-1 min-w-0">
+                              <div className="flex items-center gap-2 flex-wrap">
+                                <span className="font-semibold text-sm text-foreground truncate">{inq.productName}</span>
+                                <Badge variant="outline" className="text-[10px] px-1.5 py-0">{inq.supplierName}</Badge>
+                                {inq.reply && (
+                                  <Badge className="text-[10px] px-1.5 py-0 bg-emerald-50 text-emerald-700 border-emerald-200">Dibalas</Badge>
+                                )}
+                              </div>
+                              <p className="text-xs text-muted-foreground mt-0.5">
+                                {inq.buyerName || "Anonim"} • {getRelativeTimeAgo(inq.createdAt)}
+                              </p>
+                              <p className="text-sm text-muted-foreground mt-1 line-clamp-2">{inq.message}</p>
+                            </div>
+                            <EyeIcon className="h-4 w-4 text-muted-foreground/30 group-hover:text-vesta-emerald transition-colors shrink-0 mt-1" />
+                          </motion.div>
+                        ))}
+                      </div>
+                    );
+                  })()}
+                </div>
+              </motion.div>
+            )}
           </AnimatePresence>
         </Tabs>
       </main>
@@ -1603,6 +1778,71 @@ export function AdminDashboard({ adminId, onLogout, onBack }: AdminDashboardProp
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+
+      {/* Inquiry Detail Dialog */}
+      <Dialog open={inquiryDetailOpen} onOpenChange={setInquiryDetailOpen}>
+        <DialogContent className="sm:max-w-lg">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <Mail className="h-5 w-5 text-vesta-emerald" />
+              Detail Pesan
+            </DialogTitle>
+            <DialogDescription>
+              Pesan dari pembeli mengenai produk
+            </DialogDescription>
+          </DialogHeader>
+          {selectedInquiry && (
+            <div className="space-y-4">
+              <div className="grid grid-cols-2 gap-3 text-sm">
+                <div>
+                  <p className="text-xs text-muted-foreground">Produk</p>
+                  <p className="font-medium">{selectedInquiry.productName}</p>
+                </div>
+                <div>
+                  <p className="text-xs text-muted-foreground">Supplier</p>
+                  <p className="font-medium">{selectedInquiry.supplierName}</p>
+                </div>
+                <div>
+                  <p className="text-xs text-muted-foreground">Pembeli</p>
+                  <p className="font-medium">{selectedInquiry.buyerName || "Anonim"}</p>
+                </div>
+                <div>
+                  <p className="text-xs text-muted-foreground">Waktu</p>
+                  <p className="font-medium">{getRelativeTimeAgo(selectedInquiry.createdAt)}</p>
+                </div>
+              </div>
+              {(selectedInquiry.buyerPhone || selectedInquiry.buyerEmail) && (
+                <Separator />
+              )}
+              <div className="grid grid-cols-2 gap-3 text-sm">
+                {selectedInquiry.buyerPhone && (
+                  <div>
+                    <p className="text-xs text-muted-foreground">No. HP</p>
+                    <p className="font-medium">{selectedInquiry.buyerPhone}</p>
+                  </div>
+                )}
+                {selectedInquiry.buyerEmail && (
+                  <div>
+                    <p className="text-xs text-muted-foreground">Email</p>
+                    <p className="font-medium">{selectedInquiry.buyerEmail}</p>
+                  </div>
+                )}
+              </div>
+              <Separator />
+              <div>
+                <p className="text-xs text-muted-foreground mb-1">Pesan</p>
+                <div className="p-3 bg-gray-50 rounded-lg text-sm whitespace-pre-wrap">{selectedInquiry.message}</div>
+              </div>
+              {selectedInquiry.reply && (
+                <div>
+                  <p className="text-xs text-muted-foreground mb-1">Balasan Supplier</p>
+                  <div className="p-3 bg-emerald-50 border border-emerald-100 rounded-lg text-sm whitespace-pre-wrap">{selectedInquiry.reply}</div>
+                </div>
+              )}
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

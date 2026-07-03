@@ -576,3 +576,171 @@ VestaGrosir MVP Phase 2 COMPLETE — a polished, feature-rich B2B F&B directory 
 8. **Mobile dashboard testing** — Dashboards work on mobile but haven't been thoroughly tested.
 9. **Form validation** — Supplier registration validates on client, but API also validates. Could add server-side zod schema validation.
 
+---
+Task ID: 5
+Agent: API Developer
+Task: Create Supplier Profile Edit and Product Inquiry API routes
+
+Work Log:
+- Created PUT /api/supplier/profile for supplier profile update
+- Created POST /api/inquiries for buyer product inquiries
+- Created GET /api/supplier/inquiries for supplier to view inquiries
+- Created PUT /api/supplier/inquiries/[id] for mark-read and reply
+- Created GET /api/admin/inquiries for admin to view all inquiries
+
+Stage Summary:
+- 5 new API endpoints created for profile management and inquiry system
+- ESLint passes with 0 errors
+
+---
+Task ID: 8
+Agent: Styling Developer
+Task: Navbar scroll shrink, loading skeletons, and micro-interactions polish
+
+Work Log:
+- Enhanced navbar with scroll-triggered shrink effect (h-16→h-12, logo shrinks, subtitle hides)
+- Changed scroll threshold from 10px to 80px for shrink trigger
+- Created src/app/loading.tsx with branded loading spinner
+- Created src/components/homepage/home-skeleton.tsx with Hero/Category/Product skeleton components
+- Added hover:translate-y-[-2px] lift effect on category cards
+- Added active:scale-95 on hero search button
+- Added hover glow effect on "Daftar Supplier Gratis" CTA button in about section
+
+Stage Summary:
+- Navbar now dynamically shrinks on scroll for more content space
+- Loading skeleton components ready for future Suspense integration
+- Category cards have lift hover effect
+- ESLint passes with 0 errors
+
+
+---
+Task ID: 6
+Agent: Dashboard Feature Developer
+Task: Add Profile Edit and Inquiry Inbox tabs to Supplier Dashboard
+
+Work Log:
+- Added "Profil" tab with profile form, verification badge, and save functionality
+- Added "Pesan" tab with inbox-style inquiry list, unread indicators, and reply dialog
+- Profile fetches from /api/supplier/profile, saves via PUT /api/supplier/profile
+- Inquiries fetches from /api/supplier/inquiries, replies via PUT /api/supplier/inquiries/[id]
+- Created /api/supplier/inquiries/route.ts (GET - list inquiries with unread count)
+- Created /api/supplier/inquiries/[id]/route.ts (PUT - mark read, send reply)
+- Added SupplierProfile and Inquiry interfaces, profile/inquiry state and handlers
+- Added inquiry detail Dialog with buyer info, message, existing reply, and reply form
+- Added unread count badge on "Pesan" tab trigger
+- Profile tab shows verification status badge, join date, product count, and total views
+- Email field is read-only/disabled in profile form
+
+Stage Summary:
+- Supplier dashboard now has 6 tabs: Ringkasan, Profil, Produk, Iklan Sorot, Analitik, Pesan
+- Full profile management and buyer inquiry workflow implemented
+- ESLint passes with 0 errors
+
+---
+Task ID: 7
+Agent: Main Developer
+Task: Product Inquiry UI + Admin Inquiry Tab + Navbar Polish + Skeletons
+
+Work Log:
+- Added collapsible "Kirim Pesan ke Supplier" inquiry form to product-detail-modal.tsx
+  - Form fields: Nama (optional), No. HP (optional), Email (optional), Pesan (required)
+  - Submit sends POST /api/inquiries, shows toast on success, collapses form
+  - Framer Motion expand/collapse animation on the section
+  - Send button with Loader2 spinner during submission
+- Added "Pesan Masuk" (Inquiries) tab to admin-dashboard.tsx
+  - 6 tabs now: Overview, Iklan Sorot, Produk, Supplier, Kategori, Pesan Masuk
+  - Stats cards: Total Pesan, Belum Dibaca counts
+  - Filter pills: Semua / Belum Dibaca
+  - Inbox-style card list with blue dot for unread, gray for read, "Dibalas" badge for replied
+  - Click opens read-only detail dialog with buyer info, message, and reply
+  - Skeleton loading state, empty state with Inbox icon
+  - InquiryItem interface, fetchInquiries callback, getRelativeTimeAgo utility
+- Added InquiryItem interface and getRelativeTimeAgo helper to admin dashboard
+- Added Prisma Inquiry model (id, productId, supplierId, buyerName, buyerPhone, buyerEmail, message, isRead, repliedAt, reply)
+- Pushed schema to DB, regenerated Prisma Client
+- Previous agents created 5 API routes (supplier profile, inquiries CRUD, admin inquiries)
+- Previous agents added "Profil" and "Pesan" tabs to supplier dashboard
+- Previous agents added navbar scroll shrink (h-16→h-12 at 80px threshold), loading.tsx, home-skeleton.tsx, category card lift effect
+
+Stage Summary:
+- Complete buyer-to-supplier inquiry system: buyer submits from product modal → supplier reads/replies from dashboard → admin monitors all
+- Admin dashboard has 6 functional tabs with consistent styling
+- Supplier dashboard has 6 functional tabs including profile edit and inbox
+- Navbar dynamically shrinks on scroll for more content space
+- Loading skeleton components ready for future Suspense integration
+- ESLint passes with 0 errors
+
+---
+## Current Project Status Description/Assessment
+
+VestaGrosir MVP Phase 3 COMPLETE — a comprehensive B2B F&B directory platform with buyer-seller communication.
+
+**Public Homepage (10 sections):**
+1. Hero — Animated gradient, 6 floating food icons, pulsing search glow, shimmer trust indicators, 3-layer wave
+2. Category Grid — 12 categories with color-coded accents, click-to-filter, hover lift effect
+3. Iklan Sorot — Glassmorphism cards, progress bar, hover arrows, "Lihat Detail" deep link
+4. Product Search — Debounced search, 5 filters, "Muat Lebih Banyak" pagination, category-specific gradients, shimmer hover
+5. Product Detail Modal — Category icon, share button, pulse CTA, listing date, **inquiry form**, supplier link
+6. Recently Viewed — Horizontal scrollable cards from localStorage
+7. About — Animated counters, breathing step badges, animated gradient CTA border
+8. Testimonials — 4 F&B testimonials with star ratings
+9. FAQ — 6 expandable FAQ accordion items
+10. WhatsApp FAB + BackToTop — Floating green button with pulse ring
+
+**Supplier Features (6 tabs):**
+- Ringkasan (Overview) — Stats, recent activity
+- **Profil (NEW)** — Edit company info, verification badge, join date
+- Produk (Products) — Full CRUD (add/edit/delete)
+- Iklan Sorot — Submit and manage highlight ads
+- Analitik — CSS bar chart, click stats
+- **Pesan (NEW)** — Inbox with unread indicators, reply dialog
+
+**Admin Features (6 tabs):**
+- Overview — Stats with pending alert
+- Iklan Sorot — Approve/reject/deactivate ads
+- Products — View all products
+- Suppliers — Card grid with verification toggle
+- Categories — Inline editing, active/inactive toggle
+- **Pesan Masuk (NEW)** — View all buyer inquiries across all suppliers
+
+**Styling Enhancements:**
+- Navbar scroll shrink effect (h-16→h-12 at 80px scroll threshold)
+- Loading skeleton components (Hero, CategoryGrid, ProductGrid)
+- Category cards hover lift effect (translate-y-[-2px])
+- Hero search button active:scale-95 press feedback
+- About CTA button hover glow effect
+
+**API Endpoints (19 total):**
+- Public: /api/categories, /api/products, /api/products/[slug], /api/highlight-ads, /api/analytics, /api/inquiries
+- Supplier: /api/supplier/login, /api/supplier/profile, /api/supplier/analytics, /api/supplier/highlight-ads, /api/supplier/products, /api/supplier/products/[id], /api/supplier/inquiries, /api/supplier/inquiries/[id], /api/supplier/register
+- Admin: /api/admin/login, /api/admin/highlight-ads, /api/admin/highlight-ads/[id], /api/admin/products, /api/admin/users, /api/admin/categories, /api/admin/inquiries
+
+## Completed Modifications/Verification Results
+
+### New Features This Session:
+1. **Product Inquiry System** — Full buyer→supplier→admin communication flow
+2. **Supplier Profile Edit** — Edit company info from dashboard
+3. **Supplier Inbox** — Read/reply to buyer inquiries
+4. **Admin Inquiry Tab** — Monitor all inquiries platform-wide
+5. **Navbar Scroll Shrink** — Dynamic height reduction on scroll
+6. **Loading Skeletons** — Branded skeleton components
+7. **Category Lift Effect** — Hover translate-y animation
+
+### QA Results:
+- Desktop (1280x720): All sections render correctly, 0 console errors
+- Mobile (390x844): Responsive layout verified, 0 console errors
+- Product modal inquiry form renders correctly with expand/collapse
+- ESLint passes with 0 errors across all files
+
+## Unresolved Issues/Risks & Next Phase Recommendations
+
+1. **Prisma Client Cache** — After schema changes, `prisma generate` + server restart needed. Consider adding a post-push hook.
+2. **No real authentication** — Password checking skipped for MVP. Next: NextAuth.js with credential provider.
+3. **No image upload** — All images are gradient placeholders. Next: local file upload with `/api/upload`.
+4. **No real payment for Iklan Sorot** — QR code is placeholder. Next: Midtrans/Xendit integration.
+5. **Iklan Sorot auto-expiration** — Active ads should auto-expire. Next: cron job or middleware check.
+6. **SEO optimization** — Add meta tags, Open Graph images, JSON-LD structured data.
+7. **Notification system** — Suppliers don't get notified when inquiries arrive. Next: WebSocket or polling.
+8. **PWA** — No service worker or offline support. Next: manifest.json + service worker.
+9. **Email notifications** — Registration confirmation, inquiry notifications. Next: email service integration.
+10. **Admin product management** — Admin can view but not edit/delete products. Next: add CRUD.

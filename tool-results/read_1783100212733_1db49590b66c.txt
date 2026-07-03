@@ -1,0 +1,1611 @@
+     1→     1→"use client";
+     2→     2→
+     3→     3→import { useState, useEffect, useCallback } from "react";
+     4→     4→import {
+     5→     5→  ArrowLeft,
+     6→     6→  LogOut,
+     7→     7→  Package,
+     8→     8→  Store,
+     9→     9→  Sparkles,
+    10→    10→  Clock,
+    11→    11→  Eye,
+    12→    12→  Search,
+    13→    13→  CheckCircle2,
+    14→    14→  XCircle,
+    15→    15→  AlertTriangle,
+    16→    16→  ChevronLeft,
+    17→    17→  ChevronRight,
+    18→    18→  LayoutGrid,
+    19→    19→  Image as ImageIcon,
+    20→    20→  Loader2,
+    21→    21→  Tag,
+    22→    22→  Shield,
+    23→    23→  UserCheck,
+    24→    24→  UserX,
+    25→    25→  TrendingUp,
+    26→    26→  Wallet,
+    27→    27→  Pencil,
+    28→    28→  ToggleLeft,
+    29→    29→  ToggleRight,
+    30→    30→  Ban,
+    31→    31→} from "lucide-react";
+    32→    32→import { Button } from "@/components/ui/button";
+    33→    33→import { Input } from "@/components/ui/input";
+    34→    34→import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+    35→    35→import { Badge } from "@/components/ui/badge";
+    36→    36→import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+    37→    37→import { Textarea } from "@/components/ui/textarea";
+    38→    38→import { Label } from "@/components/ui/label";
+    39→    39→import { Separator } from "@/components/ui/separator";
+    40→    40→import { Skeleton } from "@/components/ui/skeleton";
+    41→    41→import {
+    42→    42→  Table,
+    43→    43→  TableBody,
+    44→    44→  TableCell,
+    45→    45→  TableHead,
+    46→    46→  TableHeader,
+    47→    47→  TableRow,
+    48→    48→} from "@/components/ui/table";
+    49→    49→import {
+    50→    50→  Dialog,
+    51→    51→  DialogContent,
+    52→    52→  DialogHeader,
+    53→    53→  DialogTitle,
+    54→    54→  DialogDescription,
+    55→    55→  DialogFooter,
+    56→    56→} from "@/components/ui/dialog";
+    57→    57→import {
+    58→    58→  AlertDialog,
+    59→    59→  AlertDialogAction,
+    60→    60→  AlertDialogCancel,
+    61→    61→  AlertDialogContent,
+    62→    62→  AlertDialogDescription,
+    63→    63→  AlertDialogFooter,
+    64→    64→  AlertDialogHeader,
+    65→    65→  AlertDialogTitle,
+    66→    66→} from "@/components/ui/alert-dialog";
+    67→    67→import {
+    68→    68→  Select,
+    69→    69→  SelectContent,
+    70→    70→  SelectItem,
+    71→    71→  SelectTrigger,
+    72→    72→  SelectValue,
+    73→    73→} from "@/components/ui/select";
+    74→    74→import { motion, AnimatePresence } from "framer-motion";
+    75→    75→import { toast } from "sonner";
+    76→    76→
+    77→    77→// --- Types ---
+    78→    78→interface HighlightAd {
+    79→    79→  id: string;
+    80→    80→  supplierId: string;
+    81→    81→  productId: string;
+    82→    82→  paymentProofUrl: string | null;
+    83→    83→  status: string;
+    84→    84→  expiresAt: string | null;
+    85→    85→  approvedAt: string | null;
+    86→    86→  rejectedAt: string | null;
+    87→    87→  rejectionReason: string | null;
+    88→    88→  createdAt: string;
+    89→    89→  updatedAt: string;
+    90→    90→  supplier: {
+    91→    91→    id: string;
+    92→    92→    companyName: string | null;
+    93→    93→    city: string | null;
+    94→    94→    isVerified: boolean;
+    95→    95→  };
+    96→    96→  product: {
+    97→    97→    id: string;
+    98→    98→    name: string;
+    99→    99→    slug: string;
+   100→   100→    price: number | null;
+   101→   101→    unit: string | null;
+   102→   102→    imageUrl: string | null;
+   103→   103→    isActive: boolean;
+   104→   104→  };
+   105→   105→}
+   106→   106→
+   107→   107→interface Product {
+   108→   108→  id: string;
+   109→   109→  name: string;
+   110→   110→  slug: string;
+   111→   111→  description: string | null;
+   112→   112→  price: number | null;
+   113→   113→  unit: string | null;
+   114→   114→  moq: number | null;
+   115→   115→  isHalal: boolean;
+   116→   116→  isBpom: boolean;
+   117→   117→  imageUrl: string | null;
+   118→   118→  city: string | null;
+   119→   119→  views: number;
+   120→   120→  isActive: boolean;
+   121→   121→  createdAt: string;
+   122→   122→  category: { id: string; name: string; slug: string };
+   123→   123→  supplier: { id: string; companyName: string | null; city: string | null; isVerified: boolean };
+   124→   124→}
+   125→   125→
+   126→   126→interface UserItem {
+   127→   127→  id: string;
+   128→   128→  email: string;
+   129→   129→  name: string | null;
+   130→   130→  role: string;
+   131→   131→  companyName: string | null;
+   132→   132→  phone: string | null;
+   133→   133→  city: string | null;
+   134→   134→  website: string | null;
+   135→   135→  isVerified: boolean;
+   136→   136→  createdAt: string;
+   137→   137→  productCount: number;
+   138→   138→}
+   139→   139→
+   140→   140→interface Category {
+   141→   141→  id: string;
+   142→   142→  name: string;
+   143→   143→  slug: string;
+   144→   144→  icon: string | null;
+   145→   145→  description: string | null;
+   146→   146→  sortOrder: number;
+   147→   147→  isActive: boolean;
+   148→   148→  productCount: number;
+   149→   149→}
+   150→   150→
+   151→   151→interface Pagination {
+   152→   152→  page: number;
+   153→   153→  limit: number;
+   154→   154→  total: number;
+   155→   155→  totalPages: number;
+   156→   156→}
+   157→   157→
+   158→   158→// --- Animation Variants ---
+   159→   159→const tabVariants = {
+   160→   160→  hidden: { opacity: 0, y: 8 },
+   161→   161→  visible: { opacity: 1, y: 0, transition: { duration: 0.3, ease: "easeOut" } },
+   162→   162→  exit: { opacity: 0, y: -4, transition: { duration: 0.15 } },
+   163→   163→};
+   164→   164→
+   165→   165→const cardStagger = {
+   166→   166→  hidden: {},
+   167→   167→  visible: { transition: { staggerChildren: 0.05 } },
+   168→   168→};
+   169→   169→
+   170→   170→const cardItem = {
+   171→   171→  hidden: { opacity: 0, y: 10 },
+   172→   172→  visible: { opacity: 1, y: 0, transition: { duration: 0.25, ease: "easeOut" } },
+   173→   173→};
+   174→   174→
+   175→   175→// --- Status Badge ---
+   176→   176→function StatusBadge({ status }: { status: string }) {
+   177→   177→  const configs: Record<string, { label: string; icon: React.ReactNode; className: string }> = {
+   178→   178→    pending: {
+   179→   179→      label: "Pending",
+   180→   180→      icon: <Clock className="h-3 w-3 mr-1" />,
+   181→   181→      className: "bg-amber-100 text-amber-700 border-amber-200 hover:bg-amber-100",
+   182→   182→    },
+   183→   183→    active: {
+   184→   184→      label: "Aktif",
+   185→   185→      icon: <CheckCircle2 className="h-3 w-3 mr-1" />,
+   186→   186→      className: "bg-emerald-100 text-emerald-700 border-emerald-300 hover:bg-emerald-100",
+   187→   187→    },
+   188→   188→    rejected: {
+   189→   189→      label: "Ditolak",
+   190→   190→      icon: <XCircle className="h-3 w-3 mr-1" />,
+   191→   191→      className: "bg-red-100 text-red-700 border-red-200 hover:bg-red-100",
+   192→   192→    },
+   193→   193→  };
+   194→   194→  const cfg = configs[status];
+   195→   195→  if (!cfg) return <Badge variant="secondary">{status}</Badge>;
+   196→   196→  return <Badge className={cfg.className}>{cfg.icon}{cfg.label}</Badge>;
+   197→   197→}
+   198→   198→
+   199→   199→// --- Format Helpers ---
+   200→   200→function formatDate(dateStr: string | null) {
+   201→   201→  if (!dateStr) return "-";
+   202→   202→  return new Date(dateStr).toLocaleDateString("id-ID", {
+   203→   203→    day: "numeric",
+   204→   204→    month: "short",
+   205→   205→    year: "numeric",
+   206→   206→    hour: "2-digit",
+   207→   207→    minute: "2-digit",
+   208→   208→  });
+   209→   209→}
+   210→   210→
+   211→   211→function formatShortDate(dateStr: string | null) {
+   212→   212→  if (!dateStr) return "-";
+   213→   213→  return new Date(dateStr).toLocaleDateString("id-ID", {
+   214→   214→    day: "numeric",
+   215→   215→    month: "short",
+   216→   216→    year: "numeric",
+   217→   217→  });
+   218→   218→}
+   219→   219→
+   220→   220→function formatCurrency(price: number | null, unit: string | null) {
+   221→   221→  if (!price) return "-";
+   222→   222→  return new Intl.NumberFormat("id-ID", {
+   223→   223→    style: "currency",
+   224→   224→    currency: "IDR",
+   225→   225→    minimumFractionDigits: 0,
+   226→   226→  }).format(price) + (unit ? `/${unit}` : "");
+   227→   227→}
+   228→   228→
+   229→   229→function getTimeUntilExpiry(expiresAt: string | null): string {
+   230→   230→  if (!expiresAt) return "-";
+   231→   231→  const now = new Date();
+   232→   232→  const expiry = new Date(expiresAt);
+   233→   233→  const diff = expiry.getTime() - now.getTime();
+   234→   234→
+   235→   235→  if (diff <= 0) return "Sudah expired";
+   236→   236→
+   237→   237→  const hours = Math.floor(diff / (1000 * 60 * 60));
+   238→   238→  const minutes = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
+   239→   239→
+   240→   240→  if (hours > 0) return `${hours} jam ${minutes} menit lagi`;
+   241→   241→  return `${minutes} menit lagi`;
+   242→   242→}
+   243→   243→
+   244→   244→// --- Skeleton ---
+   245→   245→function TableSkeleton({ rows = 5, cols = 5 }: { rows?: number; cols?: number }) {
+   246→   246→  return (
+   247→   247→    <div className="space-y-3 p-4">
+   248→   248→      {Array.from({ length: rows }).map((_, r) => (
+   249→   249→        <div key={r} className="flex gap-4 items-center">
+   250→   250→          {Array.from({ length: cols }).map((_, c) => (
+   251→   251→            <div
+   252→   252→              key={c}
+   253→   253→              className="h-4 bg-muted rounded animate-pulse flex-1"
+   254→   254→            />
+   255→   255→          ))}
+   256→   256→        </div>
+   257→   257→      ))}
+   258→   258→    </div>
+   259→   259→  );
+   260→   260→}
+   261→   261→
+   262→   262→// --- Pagination Component ---
+   263→   263→function PaginationControls({
+   264→   264→  pagination,
+   265→   265→  onPageChange,
+   266→   266→}: {
+   267→   267→  pagination: Pagination;
+   268→   268→  onPageChange: (page: number) => void;
+   269→   269→}) {
+   270→   270→  const { page, totalPages } = pagination;
+   271→   271→  if (totalPages <= 1) return null;
+   272→   272→
+   273→   273→  return (
+   274→   274→    <div className="flex items-center justify-between px-4 py-3 border-t border-border/60">
+   275→   275→      <p className="text-sm text-muted-foreground">
+   276→   276→        Halaman {page} dari {totalPages} ({pagination.total} data)
+   277→   277→      </p>
+   278→   278→      <div className="flex items-center gap-1">
+   279→   279→        <Button
+   280→   280→          variant="outline"
+   281→   281→          size="sm"
+   282→   282→          onClick={() => onPageChange(page - 1)}
+   283→   283→          disabled={page <= 1}
+   284→   284→          className="h-8"
+   285→   285→        >
+   286→   286→          <ChevronLeft className="h-4 w-4" />
+   287→   287→          <span className="sr-only sm:not-sr-only ml-1">Sebelumnya</span>
+   288→   288→        </Button>
+   289→   289→        <Button
+   290→   290→          variant="outline"
+   291→   291→          size="sm"
+   292→   292→          onClick={() => onPageChange(page + 1)}
+   293→   293→          disabled={page >= totalPages}
+   294→   294→          className="h-8"
+   295→   295→        >
+   296→   296→          <span className="sr-only sm:not-sr-only mr-1">Selanjutnya</span>
+   297→   297→          <ChevronRight className="h-4 w-4" />
+   298→   298→        </Button>
+   299→   299→      </div>
+   300→   300→    </div>
+   301→   301→  );
+   302→   302→}
+   303→   303→
+   304→   304→// ===== MAIN COMPONENT =====
+   305→   305→interface AdminDashboardProps {
+   306→   306→  adminId: string;
+   307→   307→  onLogout: () => void;
+   308→   308→  onBack: () => void;
+   309→   309→}
+   310→   310→
+   311→   311→export function AdminDashboard({ adminId, onLogout, onBack }: AdminDashboardProps) {
+   312→   312→  const [activeTab, setActiveTab] = useState("overview");
+   313→   313→
+   314→   314→  // Overview stats
+   315→   315→  const [stats, setStats] = useState({
+   316→   316→    totalProducts: 0,
+   317→   317→    totalSuppliers: 0,
+   318→   318→    activeAds: 0,
+   319→   319→    pendingAds: 0,
+   320→   320→  });
+   321→   321→  const [statsLoading, setStatsLoading] = useState(true);
+   322→   322→
+   323→   323→  // Ads state
+   324→   324→  const [ads, setAds] = useState<HighlightAd[]>([]);
+   325→   325→  const [adsPagination, setAdsPagination] = useState<Pagination>({ page: 1, limit: 10, total: 0, totalPages: 0 });
+   326→   326→  const [adsLoading, setAdsLoading] = useState(true);
+   327→   327→  const [adsFilter, setAdsFilter] = useState("all");
+   328→   328→
+   329→   329→  // Products state
+   330→   330→  const [products, setProducts] = useState<Product[]>([]);
+   331→   331→  const [productsPagination, setProductsPagination] = useState<Pagination>({ page: 1, limit: 10, total: 0, totalPages: 0 });
+   332→   332→  const [productsLoading, setProductsLoading] = useState(true);
+   333→   333→  const [productsSearch, setProductsSearch] = useState("");
+   334→   334→
+   335→   335→  // Users state
+   336→   336→  const [users, setUsers] = useState<UserItem[]>([]);
+   337→   337→  const [usersLoading, setUsersLoading] = useState(true);
+   338→   338→
+   339→   339→  // Categories state
+   340→   340→  const [categories, setCategories] = useState<Category[]>([]);
+   341→   341→  const [categoriesLoading, setCategoriesLoading] = useState(true);
+   342→   342→  const [editingCatId, setEditingCatId] = useState<string | null>(null);
+   343→   343→  const [editCatName, setEditCatName] = useState("");
+   344→   344→  const [editCatDesc, setEditCatDesc] = useState("");
+   345→   345→
+   346→   346→  // Dialogs
+   347→   347→  const [proofDialogOpen, setProofDialogOpen] = useState(false);
+   348→   348→  const [selectedAd, setSelectedAd] = useState<HighlightAd | null>(null);
+   349→   349→  const [rejectDialogOpen, setRejectDialogOpen] = useState(false);
+   350→   350→  const [rejectReason, setRejectReason] = useState("");
+   351→   351→  const [confirmApproveOpen, setConfirmApproveOpen] = useState(false);
+   352→   352→  const [actionLoading, setActionLoading] = useState(false);
+   353→   353→  const [confirmDeactivateOpen, setConfirmDeactivateOpen] = useState(false);
+   354→   354→  const [confirmToggleVerifyOpen, setConfirmToggleVerifyOpen] = useState(false);
+   355→   355→  const [selectedUser, setSelectedUser] = useState<UserItem | null>(null);
+   356→   356→  const [confirmToggleCatOpen, setConfirmToggleCatOpen] = useState(false);
+   357→   357→  const [selectedCategory, setSelectedCategory] = useState<Category | null>(null);
+   358→   358→
+   359→   359→  // Fetch overview stats
+   360→   360→  const fetchStats = useCallback(async () => {
+   361→   361→    try {
+   362→   362→      const [adsRes, usersRes, productsRes] = await Promise.all([
+   363→   363→        fetch("/api/admin/highlight-ads?status=pending&limit=1"),
+   364→   364→        fetch("/api/admin/users"),
+   365→   365→        fetch("/api/admin/products?limit=1"),
+   366→   366→      ]);
+   367→   367→      const adsData = await adsRes.json();
+   368→   368→      const usersData = await usersRes.json();
+   369→   369→      const productsData = await productsRes.json();
+   370→   370→
+   371→   371→      setStats({
+   372→   372→        totalProducts: productsData.pagination?.total || 0,
+   373→   373→        totalSuppliers: (usersData.users || []).filter((u: UserItem) => u.role === "supplier").length,
+   374→   374→        activeAds: 0, // Will update from full ads fetch
+   375→   375→        pendingAds: adsData.pagination?.total || 0,
+   376→   376→      });
+   377→   377→
+   378→   378→      // Also get active count
+   379→   379→      const activeRes = await fetch("/api/admin/highlight-ads?status=active&limit=1");
+   380→   380→      const activeData = await activeRes.json();
+   381→   381→      setStats((prev) => ({
+   382→   382→        ...prev,
+   383→   383→        activeAds: activeData.pagination?.total || 0,
+   384→   384→      }));
+   385→   385→    } catch {
+   386→   386→      console.error("Failed to fetch stats");
+   387→   387→    } finally {
+   388→   388→      setStatsLoading(false);
+   389→   389→    }
+   390→   390→  }, []);
+   391→   391→
+   392→   392→  // Fetch ads
+   393→   393→  const fetchAds = useCallback(async (page = 1, status = "all") => {
+   394→   394→    setAdsLoading(true);
+   395→   395→    try {
+   396→   396→      const query = new URLSearchParams({
+   397→   397→        page: page.toString(),
+   398→   398→        limit: "10",
+   399→   399→      });
+   400→   400→      if (status !== "all") query.set("status", status);
+   401→   401→
+   402→   402→      const res = await fetch(`/api/admin/highlight-ads?${query}`);
+   403→   403→      const data = await res.json();
+   404→   404→      setAds(data.ads || []);
+   405→   405→      setAdsPagination(data.pagination || { page: 1, limit: 10, total: 0, totalPages: 0 });
+   406→   406→    } catch {
+   407→   407→      console.error("Failed to fetch ads");
+   408→   408→    } finally {
+   409→   409→      setAdsLoading(false);
+   410→   410→    }
+   411→   411→  }, []);
+   412→   412→
+   413→   413→  // Fetch products
+   414→   414→  const fetchProducts = useCallback(async (page = 1, q = "") => {
+   415→   415→    setProductsLoading(true);
+   416→   416→    try {
+   417→   417→      const query = new URLSearchParams({
+   418→   418→        page: page.toString(),
+   419→   419→        limit: "10",
+   420→   420→      });
+   421→   421→      if (q) query.set("q", q);
+   422→   422→
+   423→   423→      const res = await fetch(`/api/admin/products?${query}`);
+   424→   424→      const data = await res.json();
+   425→   425→      setProducts(data.products || []);
+   426→   426→      setProductsPagination(data.pagination || { page: 1, limit: 10, total: 0, totalPages: 0 });
+   427→   427→    } catch {
+   428→   428→      console.error("Failed to fetch products");
+   429→   429→    } finally {
+   430→   430→      setProductsLoading(false);
+   431→   431→    }
+   432→   432→  }, []);
+   433→   433→
+   434→   434→  // Fetch users
+   435→   435→  const fetchUsers = useCallback(async () => {
+   436→   436→    setUsersLoading(true);
+   437→   437→    try {
+   438→   438→      const res = await fetch("/api/admin/users");
+   439→   439→      const data = await res.json();
+   440→   440→      setUsers(data.users || []);
+   441→   441→    } catch {
+   442→   442→      console.error("Failed to fetch users");
+   443→   443→    } finally {
+   444→   444→      setUsersLoading(false);
+   445→   445→    }
+   446→   446→  }, []);
+   447→   447→
+   448→   448→  // Fetch categories
+   449→   449→  const fetchCategories = useCallback(async () => {
+   450→   450→    setCategoriesLoading(true);
+   451→   451→    try {
+   452→   452→      const res = await fetch("/api/admin/categories");
+   453→   453→      const data = await res.json();
+   454→   454→      setCategories(data.categories || []);
+   455→   455→    } catch {
+   456→   456→      console.error("Failed to fetch categories");
+   457→   457→    } finally {
+   458→   458→      setCategoriesLoading(false);
+   459→   459→    }
+   460→   460→  }, []);
+   461→   461→
+   462→   462→  // Initial loads
+   463→   463→  useEffect(() => {
+   464→   464→    fetchStats();
+   465→   465→  }, [fetchStats]);
+   466→   466→
+   467→   467→  useEffect(() => {
+   468→   468→    if (activeTab === "ads") fetchAds(1, adsFilter);
+   469→   469→  }, [activeTab, adsFilter, fetchAds]);
+   470→   470→
+   471→   471→  useEffect(() => {
+   472→   472→    if (activeTab === "products") fetchProducts(1, productsSearch);
+   473→   473→  }, [activeTab, fetchProducts]);
+   474→   474→
+   475→   475→  useEffect(() => {
+   476→   476→    if (activeTab === "suppliers") fetchUsers();
+   477→   477→  }, [activeTab, fetchUsers]);
+   478→   478→
+   479→   479→  useEffect(() => {
+   480→   480→    if (activeTab === "categories") fetchCategories();
+   481→   481→  }, [activeTab, fetchCategories]);
+   482→   482→
+   483→   483→  // Handle approve
+   484→   484→  const handleApprove = async () => {
+   485→   485→    if (!selectedAd) return;
+   486→   486→    setActionLoading(true);
+   487→   487→    try {
+   488→   488→      const res = await fetch(`/api/admin/highlight-ads/${selectedAd.id}`, {
+   489→   489→        method: "PATCH",
+   490→   490→        headers: { "Content-Type": "application/json" },
+   491→   491→        body: JSON.stringify({ action: "approve" }),
+   492→   492→      });
+   493→   493→      if (res.ok) {
+   494→   494→        setConfirmApproveOpen(false);
+   495→   495→        fetchAds(adsPagination.page, adsFilter);
+   496→   496→        fetchStats();
+   497→   497→        setSelectedAd(null);
+   498→   498→        toast.success("Iklan sorot berhasil disetujui");
+   499→   499→      }
+   500→   500→    } catch {
+   501→   501→      console.error("Failed to approve ad");
+   502→   502→    } finally {
+   503→   503→      setActionLoading(false);
+   504→   504→    }
+   505→   505→  };
+   506→   506→
+   507→   507→  // Handle reject
+   508→   508→  const handleReject = async () => {
+   509→   509→    if (!selectedAd || !rejectReason.trim()) return;
+   510→   510→    setActionLoading(true);
+   511→   511→    try {
+   512→   512→      const res = await fetch(`/api/admin/highlight-ads/${selectedAd.id}`, {
+   513→   513→        method: "PATCH",
+   514→   514→        headers: { "Content-Type": "application/json" },
+   515→   515→        body: JSON.stringify({ action: "reject", rejectionReason: rejectReason }),
+   516→   516→      });
+   517→   517→      if (res.ok) {
+   518→   518→        setRejectDialogOpen(false);
+   519→   519→        setRejectReason("");
+   520→   520→        fetchAds(adsPagination.page, adsFilter);
+   521→   521→        fetchStats();
+   522→   522→        setSelectedAd(null);
+   523→   523→        toast.success("Iklan sorot ditolak");
+   524→   524→      }
+   525→   525→    } catch {
+   526→   526→      console.error("Failed to reject ad");
+   527→   527→    } finally {
+   528→   528→      setActionLoading(false);
+   529→   529→    }
+   530→   530→  };
+   531→   531→
+   532→   532→  // Handle deactivate
+   533→   533→  const handleDeactivate = async () => {
+   534→   534→    if (!selectedAd) return;
+   535→   535→    setActionLoading(true);
+   536→   536→    try {
+   537→   537→      const res = await fetch(`/api/admin/highlight-ads/${selectedAd.id}`, {
+   538→   538→        method: "PATCH",
+   539→   539→        headers: { "Content-Type": "application/json" },
+   540→   540→        body: JSON.stringify({ action: "reject", rejectionReason: "Dinonaktifkan oleh admin" }),
+   541→   541→      });
+   542→   542→      if (res.ok) {
+   543→   543→        setConfirmDeactivateOpen(false);
+   544→   544→        fetchAds(adsPagination.page, adsFilter);
+   545→   545→        fetchStats();
+   546→   546→        setSelectedAd(null);
+   547→   547→        toast.success("Iklan sorot dinonaktifkan");
+   548→   548→      }
+   549→   549→    } catch {
+   550→   550→      console.error("Failed to deactivate ad");
+   551→   551→    } finally {
+   552→   552→      setActionLoading(false);
+   553→   553→    }
+   554→   554→  };
+   555→   555→
+   556→   556→  // Handle toggle verification
+   557→   557→  const handleToggleVerify = async () => {
+   558→   558→    if (!selectedUser) return;
+   559→   559→    setActionLoading(true);
+   560→   560→    try {
+   561→   561→      const res = await fetch(`/api/admin/users/${selectedUser.id}`, {
+   562→   562→        method: "PATCH",
+   563→   563→        headers: { "Content-Type": "application/json" },
+   564→   564→        body: JSON.stringify({ isVerified: !selectedUser.isVerified }),
+   565→   565→      });
+   566→   566→      if (res.ok) {
+   567→   567→        setConfirmToggleVerifyOpen(false);
+   568→   568→        fetchUsers();
+   569→   569→        setSelectedUser(null);
+   570→   570→        toast.success(selectedUser.isVerified ? "Verifikasi dicabut" : "Supplier diverifikasi");
+   571→   571→      }
+   572→   572→    } catch {
+   573→   573→      console.error("Failed to toggle verification");
+   574→   574→    } finally {
+   575→   575→      setActionLoading(false);
+   576→   576→    }
+   577→   577→  };
+   578→   578→
+   579→   579→  // Handle toggle category active
+   580→   580→  const handleToggleCategory = async () => {
+   581→   581→    if (!selectedCategory) return;
+   582→   582→    setActionLoading(true);
+   583→   583→    try {
+   584→   584→      const res = await fetch(`/api/admin/categories/${selectedCategory.id}`, {
+   585→   585→        method: "PATCH",
+   586→   586→        headers: { "Content-Type": "application/json" },
+   587→   587→        body: JSON.stringify({ isActive: !selectedCategory.isActive }),
+   588→   588→      });
+   589→   589→      if (res.ok) {
+   590→   590→        setConfirmToggleCatOpen(false);
+   591→   591→        fetchCategories();
+   592→   592→        setSelectedCategory(null);
+   593→   593→        toast.success(selectedCategory.isActive ? "Kategori dinonaktifkan" : "Kategori diaktifkan");
+   594→   594→      }
+   595→   595→    } catch {
+   596→   596→      console.error("Failed to toggle category");
+   597→   597→    } finally {
+   598→   598→      setActionLoading(false);
+   599→   599→    }
+   600→   600→  };
+   601→   601→
+   602→   602→  // Ad filter tabs
+   603→   603→  const adFilterTabs = [
+   604→   604→    { value: "all", label: "Semua", count: adsPagination.total },
+   605→   605→    { value: "pending", label: "Pending", icon: <Clock className="h-3 w-3" /> },
+   606→   606→    { value: "active", label: "Aktif", icon: <CheckCircle2 className="h-3 w-3" /> },
+   607→   607→    { value: "rejected", label: "Ditolak", icon: <XCircle className="h-3 w-3" /> },
+   608→   608→  ];
+   609→   609→
+   610→   610→  return (
+   611→   611→    <div className="min-h-screen bg-gradient-to-b from-gray-50/80 to-background">
+   612→   612→      {/* Gradient Admin Header */}
+   613→   613→      <header className="sticky top-0 z-50 bg-gradient-to-r from-slate-800 via-slate-700 to-slate-800 shadow-lg shadow-slate-900/15">
+   614→   614→        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+   615→   615→          <div className="flex h-14 items-center justify-between">
+   616→   616→            <div className="flex items-center gap-3">
+   617→   617→              <Button variant="ghost" size="icon" onClick={onBack} className="text-white/70 hover:text-white hover:bg-white/10">
+   618→   618→                <ArrowLeft className="h-4 w-4" />
+   619→   619→              </Button>
+   620→   620→              <Separator orientation="vertical" className="h-6 bg-white/20" />
+   621→   621→              <div className="flex items-center gap-2.5">
+   622→   622→                <div className="h-8 w-8 rounded-lg bg-gradient-to-br from-amber-400 to-amber-500 flex items-center justify-center shadow-sm">
+   623→   623→                  <Shield className="h-4.5 w-4.5 text-white" />
+   624→   624→                </div>
+   625→   625→                <div>
+   626→   626→                  <span className="font-bold text-sm text-white">Admin Panel</span>
+   627→   627→                  <p className="text-[10px] text-white/50 -mt-0.5">VestaGrosir Management</p>
+   628→   628→                </div>
+   629→   629→              </div>
+   630→   630→            </div>
+   631→   631→            <Button
+   632→   632→              variant="ghost"
+   633→   633→              size="sm"
+   634→   634→              onClick={onLogout}
+   635→   635→              className="text-white/60 hover:text-white hover:bg-white/10 gap-1.5"
+   636→   636→            >
+   637→   637→              <LogOut className="h-4 w-4" />
+   638→   638→              <span className="hidden sm:inline text-sm">Keluar</span>
+   639→   639→            </Button>
+   640→   640→          </div>
+   641→   641→        </div>
+   642→   642→      </header>
+   643→   643→
+   644→   644→      {/* Main Content */}
+   645→   645→      <main className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-6">
+   646→   646→        <Tabs value={activeTab} onValueChange={setActiveTab}>
+   647→   647→          <TabsList className="mb-6 bg-white/80 backdrop-blur-sm border border-gray-200/80 p-1 h-auto gap-1 shadow-sm flex-wrap">
+   648→   648→            {[
+   649→   649→              { value: "overview", icon: <LayoutGrid className="h-3.5 w-3.5" />, label: "Overview" },
+   650→   650→              { value: "ads", icon: <Sparkles className="h-3.5 w-3.5" />, label: "Iklan Sorot" },
+   651→   651→              { value: "products", icon: <Package className="h-3.5 w-3.5" />, label: "Produk" },
+   652→   652→              { value: "suppliers", icon: <Store className="h-3.5 w-3.5" />, label: "Supplier" },
+   653→   653→              { value: "categories", icon: <Tag className="h-3.5 w-3.5" />, label: "Kategori" },
+   654→   654→            ].map(tab => (
+   655→   655→              <TabsTrigger
+   656→   656→                key={tab.value}
+   657→   657→                value={tab.value}
+   658→   658→                className="gap-1.5 text-xs sm:text-sm data-[state=active]:bg-vesta-emerald data-[state=active]:text-white data-[state=active]:shadow-sm rounded-md px-3 sm:px-4 py-2 transition-all"
+   659→   659→              >
+   660→   660→                {tab.icon}
+   661→   661→                <span className="hidden sm:inline">{tab.label}</span>
+   662→   662→              </TabsTrigger>
+   663→   663→            ))}
+   664→   664→          </TabsList>
+   665→   665→
+   666→   666→          <AnimatePresence mode="wait">
+   667→   667→            {/* ===== OVERVIEW TAB ===== */}
+   668→   668→            {activeTab === "overview" && (
+   669→   669→              <motion.div key="overview" variants={tabVariants} initial="hidden" animate="visible" exit="exit">
+   670→   670→                <div className="space-y-6">
+   671→   671→                  <div>
+   672→   672→                    <h1 className="text-2xl font-bold tracking-tight">Admin Dashboard</h1>
+   673→   673→                    <p className="text-muted-foreground mt-1">
+   674→   674→                      Selamat datang di panel admin VestaGrosir
+   675→   675→                    </p>
+   676→   676→                  </div>
+   677→   677→
+   678→   678→                  {/* Stat Cards */}
+   679→   679→                  <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+   680→   680→                    {[
+   681→   681→                      { label: "Total Supplier", value: stats.totalSuppliers, icon: Store, color: "text-sky-600", bg: "bg-sky-50", ring: "ring-sky-500/20" },
+   682→   682→                      { label: "Total Produk", value: stats.totalProducts, icon: Package, color: "text-vesta-emerald", bg: "bg-vesta-emerald/10", ring: "ring-vesta-emerald/20" },
+   683→   683→                      { label: "Iklan Aktif", value: stats.activeAds, icon: Sparkles, color: "text-emerald-600", bg: "bg-emerald-50", ring: "ring-emerald-500/20" },
+   684→   684→                      { label: "Pendapatan Iklan", value: `Rp${(stats.activeAds * 15000).toLocaleString("id-ID")}`, icon: Wallet, color: "text-amber-600", bg: "bg-amber-50", ring: "ring-amber-500/20" },
+   685→   685→                    ].map((stat, idx) => (
+   686→   686→                      <motion.div
+   687→   687→                        key={stat.label}
+   688→   688→                        initial={{ opacity: 0, y: 16 }}
+   689→   689→                        animate={{ opacity: 1, y: 0 }}
+   690→   690→                        transition={{ duration: 0.35, delay: idx * 0.08, ease: "easeOut" }}
+   691→   691→                      >
+   692→   692→                        <Card className="border-0 shadow-sm hover:shadow-md transition-shadow duration-200">
+   693→   693→                          <CardContent className="p-4 sm:p-6">
+   694→   694→                            <div className="flex items-center gap-3">
+   695→   695→                              <div className={`flex h-11 w-11 items-center justify-center rounded-xl ${stat.bg} ring-4 ${stat.ring} shrink-0`}>
+   696→   696→                                <stat.icon className={`h-5 w-5 ${stat.color}`} />
+   697→   697→                              </div>
+   698→   698→                              <div className="min-w-0">
+   699→   699→                                <p className="text-xs text-muted-foreground">{stat.label}</p>
+   700→   700→                                <p className="text-xl sm:text-2xl font-bold leading-tight">
+   701→   701→                                  {statsLoading ? (
+   702→   702→                                    <span className="inline-block w-16 h-7 bg-muted rounded animate-pulse" />
+   703→   703→                                  ) : (
+   704→   704→                                    stat.value
+   705→   705→                                  )}
+   706→   706→                                </p>
+   707→   707→                              </div>
+   708→   708→                            </div>
+   709→   709→                          </CardContent>
+   710→   710→                        </Card>
+   711→   711→                      </motion.div>
+   712→   712→                    ))}
+   713→   713→                  </div>
+   714→   714→
+   715→   715→                  {/* Quick Actions - Pending Alert */}
+   716→   716→                  {stats.pendingAds > 0 && (
+   717→   717→                    <motion.div
+   718→   718→                      initial={{ opacity: 0, scale: 0.98 }}
+   719→   719→                      animate={{ opacity: 1, scale: 1 }}
+   720→   720→                      transition={{ duration: 0.4, delay: 0.35 }}
+   721→   721→                    >
+   722→   722→                      <Card className="border-0 shadow-sm bg-gradient-to-r from-amber-50 to-orange-50/60 ring-1 ring-amber-200/60">
+   723→   723→                        <CardContent className="p-4 sm:p-6">
+   724→   724→                          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+   725→   725→                            <div className="flex items-center gap-3">
+   726→   726→                              <div className="flex h-10 w-10 items-center justify-center rounded-full bg-amber-100 ring-4 ring-amber-200/50">
+   727→   727→                                <AlertTriangle className="h-5 w-5 text-amber-600" />
+   728→   728→                              </div>
+   729→   729→                              <div>
+   730→   730→                                <p className="font-semibold text-amber-900">{stats.pendingAds} iklan menunggu review</p>
+   731→   731→                                <p className="text-sm text-amber-700/70">
+   732→   732→                                  Periksa dan setujui iklan sorot dari supplier
+   733→   733→                                </p>
+   734→   734→                              </div>
+   735→   735→                            </div>
+   736→   736→                            <Button
+   737→   737→                              className="bg-vesta-emerald hover:bg-vesta-emerald-dark text-white shadow-sm shrink-0"
+   738→   738→                              onClick={() => {
+   739→   739→                                setAdsFilter("pending");
+   740→   740→                                setActiveTab("ads");
+   741→   741→                              }}
+   742→   742→                            >
+   743→   743→                              Review Sekarang
+   744→   744→                            </Button>
+   745→   745→                          </div>
+   746→   746→                        </CardContent>
+   747→   747→                      </Card>
+   748→   748→                    </motion.div>
+   749→   749→                  )}
+   750→   750→                </div>
+   751→   751→              </motion.div>
+   752→   752→            )}
+   753→   753→
+   754→   754→            {/* ===== ADS MANAGEMENT TAB ===== */}
+   755→   755→            {activeTab === "ads" && (
+   756→   756→              <motion.div key="ads" variants={tabVariants} initial="hidden" animate="visible" exit="exit">
+   757→   757→                <div className="space-y-4">
+   758→   758→                  <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+   759→   759→                    <div>
+   760→   760→                      <h2 className="text-lg font-semibold">Manajemen Iklan Sorot</h2>
+   761→   761→                      <p className="text-sm text-muted-foreground">
+   762→   762→                        Kelola iklan sorot yang diajukan oleh supplier
+   763→   763→                      </p>
+   764→   764→                    </div>
+   765→   765→                  </div>
+   766→   766→
+   767→   767→                  {/* Filter Tabs */}
+   768→   768→                  <div className="flex flex-wrap gap-2">
+   769→   769→                    {adFilterTabs.map((ft) => (
+   770→   770→                      <Button
+   771→   771→                        key={ft.value}
+   772→   772→                        variant={adsFilter === ft.value ? "default" : "outline"}
+   773→   773→                        size="sm"
+   774→   774→                        className={
+   775→   775→                          adsFilter === ft.value
+   776→   776→                            ? "bg-vesta-emerald hover:bg-vesta-emerald-dark text-white shadow-sm h-8"
+   777→   777→                            : "h-8 text-xs"
+   778→   778→                        }
+   779→   779→                        onClick={() => {
+   780→   780→                          setAdsFilter(ft.value);
+   781→   781→                          fetchAds(1, ft.value);
+   782→   782→                        }}
+   783→   783→                      >
+   784→   784→                        {ft.icon && <span className="mr-1">{ft.icon}</span>}
+   785→   785→                        {ft.label}
+   786→   786→                        {ft.count !== undefined && (
+   787→   787→                          <Badge variant="secondary" className="ml-1.5 h-5 px-1.5 text-[10px] bg-white/20 text-inherit">
+   788→   788→                            {ft.count}
+   789→   789→                          </Badge>
+   790→   790→                        )}
+   791→   791→                      </Button>
+   792→   792→                    ))}
+   793→   793→                  </div>
+   794→   794→
+   795→   795→                  {/* Ads Card List */}
+   796→   796→                  <Card className="border-0 shadow-sm overflow-hidden">
+   797→   797→                    {adsLoading ? (
+   798→   798→                      <TableSkeleton rows={5} cols={4} />
+   799→   799→                    ) : ads.length === 0 ? (
+   800→   800→                      <div className="flex flex-col items-center justify-center py-14 text-center">
+   801→   801→                        <div className="h-16 w-16 rounded-2xl bg-gray-100 flex items-center justify-center mb-4">
+   802→   802→                          <Sparkles className="h-8 w-8 text-muted-foreground/20" />
+   803→   803→                        </div>
+   804→   804→                        <p className="font-medium text-muted-foreground">Tidak ada iklan sorot ditemukan</p>
+   805→   805→                        <p className="text-sm text-muted-foreground/60 mt-1">
+   806→   806→                          {adsFilter !== "all" ? "Coba ubah filter status" : "Belum ada iklan yang diajukan"}
+   807→   807→                        </p>
+   808→   808→                      </div>
+   809→   809→                    ) : (
+   810→   810→                      <>
+   811→   811→                        {/* Desktop Table */}
+   812→   812→                        <div className="hidden md:block max-h-[600px] overflow-y-auto scrollbar-thin">
+   813→   813→                          <Table>
+   814→   814→                            <TableHeader>
+   815→   815→                              <TableRow className="hover:bg-transparent bg-muted/30">
+   816→   816→                                <TableHead className="min-w-[160px]">Produk</TableHead>
+   817→   817→                                <TableHead className="min-w-[120px]">Supplier</TableHead>
+   818→   818→                                <TableHead>Status</TableHead>
+   819→   819→                                <TableHead className="hidden lg:table-cell">Tanggal</TableHead>
+   820→   820→                                <TableHead className="text-right">Aksi</TableHead>
+   821→   821→                              </TableRow>
+   822→   822→                            </TableHeader>
+   823→   823→                            <TableBody>
+   824→   824→                              {ads.map((ad, idx) => (
+   825→   825→                                <motion.tr
+   826→   826→                                  key={ad.id}
+   827→   827→                                  className="border-b border-border/40 last:border-0 hover:bg-muted/30 transition-colors"
+   828→   828→                                  initial={{ opacity: 0 }}
+   829→   829→                                  animate={{ opacity: 1 }}
+   830→   830→                                  transition={{ duration: 0.2, delay: idx * 0.03 }}
+   831→   831→                                >
+   832→   832→                                  <TableCell>
+   833→   833→                                    <div className="font-medium text-sm">{ad.product.name}</div>
+   834→   834→                                    <div className="text-xs text-muted-foreground mt-0.5">
+   835→   835→                                      {formatCurrency(ad.product.price, ad.product.unit)}
+   836→   836→                                    </div>
+   837→   837→                                  </TableCell>
+   838→   838→                                  <TableCell>
+   839→   839→                                    <div className="text-sm">{ad.supplier.companyName || "-"}</div>
+   840→   840→                                    <div className="text-xs text-muted-foreground">{ad.supplier.city || "-"}</div>
+   841→   841→                                  </TableCell>
+   842→   842→                                  <TableCell>
+   843→   843→                                    <StatusBadge status={ad.status} />
+   844→   844→                                    {ad.status === "active" && ad.expiresAt && (
+   845→   845→                                      <p className="text-xs text-emerald-600 mt-1.5 flex items-center gap-1">
+   846→   846→                                        <Clock className="h-3 w-3" />
+   847→   847→                                        {getTimeUntilExpiry(ad.expiresAt)}
+   848→   848→                                      </p>
+   849→   849→                                    )}
+   850→   850→                                  </TableCell>
+   851→   851→                                  <TableCell className="hidden lg:table-cell text-sm text-muted-foreground">
+   852→   852→                                    {formatShortDate(ad.createdAt)}
+   853→   853→                                  </TableCell>
+   854→   854→                                  <TableCell className="text-right">
+   855→   855→                                    <div className="flex items-center justify-end gap-1.5">
+   856→   856→                                      {ad.status === "pending" && (
+   857→   857→                                        <>
+   858→   858→                                          <Button
+   859→   859→                                            variant="outline"
+   860→   860→                                            size="sm"
+   861→   861→                                            onClick={() => {
+   862→   862→                                              setSelectedAd(ad);
+   863→   863→                                              setProofDialogOpen(true);
+   864→   864→                                            }}
+   865→   865→                                            className="text-xs h-8"
+   866→   866→                                          >
+   867→   867→                                            <ImageIcon className="h-3.5 w-3.5 mr-1" />
+   868→   868→                                            <span className="hidden lg:inline">Bukti</span>
+   869→   869→                                          </Button>
+   870→   870→                                          <Button
+   871→   871→                                            size="sm"
+   872→   872→                                            onClick={() => {
+   873→   873→                                              setSelectedAd(ad);
+   874→   874→                                              setConfirmApproveOpen(true);
+   875→   875→                                            }}
+   876→   876→                                            className="bg-emerald-600 hover:bg-emerald-700 text-white text-xs h-8 shadow-sm"
+   877→   877→                                          >
+   878→   878→                                            <CheckCircle2 className="h-3.5 w-3.5 mr-1" />
+   879→   879→                                            Setujui
+   880→   880→                                          </Button>
+   881→   881→                                          <Button
+   882→   882→                                            variant="outline"
+   883→   883→                                            size="sm"
+   884→   884→                                            onClick={() => {
+   885→   885→                                              setSelectedAd(ad);
+   886→   886→                                              setRejectReason("");
+   887→   887→                                              setRejectDialogOpen(true);
+   888→   888→                                            }}
+   889→   889→                                            className="text-red-600 border-red-200 hover:bg-red-50 hover:text-red-700 text-xs h-8"
+   890→   890→                                          >
+   891→   891→                                            <XCircle className="h-3.5 w-3.5 mr-1" />
+   892→   892→                                            Tolak
+   893→   893→                                          </Button>
+   894→   894→                                        </>
+   895→   895→                                      )}
+   896→   896→                                      {ad.status === "active" && (
+   897→   897→                                        <Button
+   898→   898→                                          variant="outline"
+   899→   899→                                          size="sm"
+   900→   900→                                          onClick={() => {
+   901→   901→                                            setSelectedAd(ad);
+   902→   902→                                            setConfirmDeactivateOpen(true);
+   903→   903→                                          }}
+   904→   904→                                          className="text-red-600 border-red-200 hover:bg-red-50 hover:text-red-700 text-xs h-8"
+   905→   905→                                        >
+   906→   906→                                          <Ban className="h-3.5 w-3.5 mr-1" />
+   907→   907→                                          Nonaktifkan
+   908→   908→                                        </Button>
+   909→   909→                                      )}
+   910→   910→                                      {ad.status === "rejected" && (
+   911→   911→                                        <span className="text-xs text-muted-foreground max-w-[150px] truncate block" title={ad.rejectionReason || undefined}>
+   912→   912→                                          {ad.rejectionReason || "-"}
+   913→   913→                                        </span>
+   914→   914→                                      )}
+   915→   915→                                    </div>
+   916→   916→                                  </TableCell>
+   917→   917→                                </motion.tr>
+   918→   918→                              ))}
+   919→   919→                            </TableBody>
+   920→   920→                          </Table>
+   921→   921→                        </div>
+   922→   922→
+   923→   923→                        {/* Mobile Card List */}
+   924→   924→                        <div className="md:hidden max-h-[600px] overflow-y-auto scrollbar-thin">
+   925→   925→                          <div className="divide-y divide-border/40">
+   926→   926→                            {ads.map((ad, idx) => (
+   927→   927→                              <motion.div
+   928→   928→                                key={ad.id}
+   929→   929→                                className="p-4"
+   930→   930→                                initial={{ opacity: 0, y: 6 }}
+   931→   931→                                animate={{ opacity: 1, y: 0 }}
+   932→   932→                                transition={{ duration: 0.2, delay: idx * 0.04 }}
+   933→   933→                              >
+   934→   934→                                <div className="flex items-start justify-between gap-2 mb-2">
+   935→   935→                                  <div className="min-w-0">
+   936→   936→                                    <p className="font-medium text-sm truncate">{ad.product.name}</p>
+   937→   937→                                    <p className="text-xs text-muted-foreground">{ad.supplier.companyName || "-"} · {ad.supplier.city || "-"}</p>
+   938→   938→                                  </div>
+   939→   939→                                  <StatusBadge status={ad.status} />
+   940→   940→                                </div>
+   941→   941→                                <div className="flex items-center justify-between">
+   942→   942→                                  <div className="text-xs text-muted-foreground">
+   943→   943→                                    {formatShortDate(ad.createdAt)}
+   944→   944→                                    {ad.status === "active" && ad.expiresAt && (
+   945→   945→                                      <span className="text-emerald-600 ml-2">{getTimeUntilExpiry(ad.expiresAt)}</span>
+   946→   946→                                    )}
+   947→   947→                                    {ad.status === "rejected" && ad.rejectionReason && (
+   948→   948→                                      <span className="block mt-0.5 truncate max-w-[200px]">{ad.rejectionReason}</span>
+   949→   949→                                    )}
+   950→   950→                                  </div>
+   951→   951→                                  <div className="flex items-center gap-1.5 shrink-0">
+   952→   952→                                    {ad.status === "pending" && (
+   953→   953→                                      <>
+   954→   954→                                        <Button
+   955→   955→                                          size="sm"
+   956→   956→                                          onClick={() => { setSelectedAd(ad); setConfirmApproveOpen(true); }}
+   957→   957→                                          className="bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] h-7 px-2.5"
+   958→   958→                                        >
+   959→   959→                                          <CheckCircle2 className="h-3 w-3 mr-0.5" /> Setujui
+   960→   960→                                        </Button>
+   961→   961→                                        <Button
+   962→   962→                                          variant="outline"
+   963→   963→                                          size="sm"
+   964→   964→                                          onClick={() => { setSelectedAd(ad); setRejectReason(""); setRejectDialogOpen(true); }}
+   965→   965→                                          className="text-red-600 border-red-200 hover:bg-red-50 text-[11px] h-7 px-2.5"
+   966→   966→                                        >
+   967→   967→                                          <XCircle className="h-3 w-3 mr-0.5" /> Tolak
+   968→   968→                                        </Button>
+   969→   969→                                      </>
+   970→   970→                                    )}
+   971→   971→                                    {ad.status === "active" && (
+   972→   972→                                      <Button
+   973→   973→                                        variant="outline"
+   974→   974→                                        size="sm"
+   975→   975→                                        onClick={() => { setSelectedAd(ad); setConfirmDeactivateOpen(true); }}
+   976→   976→                                        className="text-red-600 border-red-200 hover:bg-red-50 text-[11px] h-7 px-2.5"
+   977→   977→                                      >
+   978→   978→                                        <Ban className="h-3 w-3 mr-0.5" /> Nonaktifkan
+   979→   979→                                      </Button>
+   980→   980→                                    )}
+   981→   981→                                  </div>
+   982→   982→                                </div>
+   983→   983→                              </motion.div>
+   984→   984→                            ))}
+   985→   985→                          </div>
+   986→   986→                        </div>
+   987→   987→
+   988→   988→                        <PaginationControls
+   989→   989→                          pagination={adsPagination}
+   990→   990→                          onPageChange={(p) => fetchAds(p, adsFilter)}
+   991→   991→                        />
+   992→   992→                      </>
+   993→   993→                    )}
+   994→   994→                  </Card>
+   995→   995→                </div>
+   996→   996→              </motion.div>
+   997→   997→            )}
+   998→   998→
+   999→   999→            {/* ===== PRODUCTS TAB ===== */}
+  1000→  1000→            {activeTab === "products" && (
+  1001→  1001→              <motion.div key="products" variants={tabVariants} initial="hidden" animate="visible" exit="exit">
+  1002→  1002→                <div className="space-y-4">
+  1003→  1003→                  <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+  1004→  1004→                    <div>
+  1005→  1005→                      <h2 className="text-lg font-semibold">Daftar Produk</h2>
+  1006→  1006→                      <p className="text-sm text-muted-foreground">
+  1007→  1007→                        Semua produk yang terdaftar di platform
+  1008→  1008→                      </p>
+  1009→  1009→                    </div>
+  1010→  1010→                    <div className="relative w-full sm:w-72">
+  1011→  1011→                      <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+  1012→  1012→                      <Input
+  1013→  1013→                        placeholder="Cari produk..."
+  1014→  1014→                        className="pl-9 h-10"
+  1015→  1015→                        value={productsSearch}
+  1016→  1016→                        onChange={(e) => {
+  1017→  1017→                          setProductsSearch(e.target.value);
+  1018→  1018→                          fetchProducts(1, e.target.value);
+  1019→  1019→                        }}
+  1020→  1020→                      />
+  1021→  1021→                    </div>
+  1022→  1022→                  </div>
+  1023→  1023→
+  1024→  1024→                  <Card className="border-0 shadow-sm overflow-hidden">
+  1025→  1025→                    {productsLoading ? (
+  1026→  1026→                      <TableSkeleton rows={5} cols={6} />
+  1027→  1027→                    ) : products.length === 0 ? (
+  1028→  1028→                      <div className="flex flex-col items-center justify-center py-14 text-center">
+  1029→  1029→                        <div className="h-16 w-16 rounded-2xl bg-gray-100 flex items-center justify-center mb-4">
+  1030→  1030→                          <Package className="h-8 w-8 text-muted-foreground/20" />
+  1031→  1031→                        </div>
+  1032→  1032→                        <p className="font-medium text-muted-foreground">Tidak ada produk ditemukan</p>
+  1033→  1033→                        <p className="text-sm text-muted-foreground/60 mt-1">Coba ubah kata kunci pencarian</p>
+  1034→  1034→                      </div>
+  1035→  1035→                    ) : (
+  1036→  1036→                      <>
+  1037→  1037→                        {/* Desktop Table */}
+  1038→  1038→                        <div className="hidden lg:block max-h-[600px] overflow-y-auto scrollbar-thin">
+  1039→  1039→                          <Table>
+  1040→  1040→                            <TableHeader>
+  1041→  1041→                              <TableRow className="hover:bg-transparent bg-muted/30">
+  1042→  1042→                                <TableHead className="min-w-[160px]">Nama</TableHead>
+  1043→  1043→                                <TableHead>Kategori</TableHead>
+  1044→  1044→                                <TableHead>Supplier</TableHead>
+  1045→  1045→                                <TableHead>Harga</TableHead>
+  1046→  1046→                                <TableHead>Kota</TableHead>
+  1047→  1047→                                <TableHead>Views</TableHead>
+  1048→  1048→                                <TableHead>Status</TableHead>
+  1049→  1049→                              </TableRow>
+  1050→  1050→                            </TableHeader>
+  1051→  1051→                            <TableBody>
+  1052→  1052→                              {products.map((p, idx) => (
+  1053→  1053→                                <motion.tr
+  1054→  1054→                                  key={p.id}
+  1055→  1055→                                  className="border-b border-border/40 last:border-0 hover:bg-muted/30 transition-colors"
+  1056→  1056→                                  initial={{ opacity: 0 }}
+  1057→  1057→                                  animate={{ opacity: 1 }}
+  1058→  1058→                                  transition={{ duration: 0.2, delay: idx * 0.03 }}
+  1059→  1059→                                >
+  1060→  1060→                                  <TableCell>
+  1061→  1061→                                    <div className="font-medium text-sm">{p.name}</div>
+  1062→  1062→                                    <div className="flex gap-1 mt-1">
+  1063→  1063→                                      {p.isHalal && <Badge variant="outline" className="text-[9px] h-4 px-1 border-emerald-300 text-emerald-700">Halal</Badge>}
+  1064→  1064→                                      {p.isBpom && <Badge variant="outline" className="text-[9px] h-4 px-1 border-sky-300 text-sky-700">BPOM</Badge>}
+  1065→  1065→                                    </div>
+  1066→  1066→                                  </TableCell>
+  1067→  1067→                                  <TableCell className="text-sm text-muted-foreground">{p.category.name}</TableCell>
+  1068→  1068→                                  <TableCell className="text-sm">{p.supplier.companyName || "-"}</TableCell>
+  1069→  1069→                                  <TableCell className="text-sm text-muted-foreground">{formatCurrency(p.price, p.unit)}</TableCell>
+  1070→  1070→                                  <TableCell className="text-sm text-muted-foreground">{p.city || "-"}</TableCell>
+  1071→  1071→                                  <TableCell className="text-sm text-muted-foreground">
+  1072→  1072→                                    <div className="flex items-center gap-1">
+  1073→  1073→                                      <Eye className="h-3 w-3" />
+  1074→  1074→                                      {p.views}
+  1075→  1075→                                    </div>
+  1076→  1076→                                  </TableCell>
+  1077→  1077→                                  <TableCell>
+  1078→  1078→                                    <Badge
+  1079→  1079→                                      variant={p.isActive ? "default" : "secondary"}
+  1080→  1080→                                      className={p.isActive ? "bg-emerald-100 text-emerald-700 border-emerald-300 hover:bg-emerald-100" : ""}
+  1081→  1081→                                    >
+  1082→  1082→                                      {p.isActive ? "Aktif" : "Nonaktif"}
+  1083→  1083→                                    </Badge>
+  1084→  1084→                                  </TableCell>
+  1085→  1085→                                </motion.tr>
+  1086→  1086→                              ))}
+  1087→  1087→                            </TableBody>
+  1088→  1088→                          </Table>
+  1089→  1089→                        </div>
+  1090→  1090→
+  1091→  1091→                        {/* Mobile Card List */}
+  1092→  1092→                        <div className="lg:hidden max-h-[600px] overflow-y-auto scrollbar-thin">
+  1093→  1093→                          <div className="divide-y divide-border/40">
+  1094→  1094→                            {products.map((p, idx) => (
+  1095→  1095→                              <motion.div
+  1096→  1096→                                key={p.id}
+  1097→  1097→                                className="p-4"
+  1098→  1098→                                initial={{ opacity: 0, y: 6 }}
+  1099→  1099→                                animate={{ opacity: 1, y: 0 }}
+  1100→  1100→                                transition={{ duration: 0.2, delay: idx * 0.04 }}
+  1101→  1101→                              >
+  1102→  1102→                                <div className="flex items-start justify-between gap-2">
+  1103→  1103→                                  <div className="min-w-0">
+  1104→  1104→                                    <p className="font-medium text-sm truncate">{p.name}</p>
+  1105→  1105→                                    <p className="text-xs text-muted-foreground mt-0.5">{p.category.name} · {p.supplier.companyName || "-"}</p>
+  1106→  1106→                                  </div>
+  1107→  1107→                                  <Badge
+  1108→  1108→                                    variant={p.isActive ? "default" : "secondary"}
+  1109→  1109→                                    className={p.isActive ? "bg-emerald-100 text-emerald-700 border-emerald-300 hover:bg-emerald-100 shrink-0" : "shrink-0"}
+  1110→  1110→                                  >
+  1111→  1111→                                    {p.isActive ? "Aktif" : "Nonaktif"}
+  1112→  1112→                                  </Badge>
+  1113→  1113→                                </div>
+  1114→  1114→                                <div className="flex items-center gap-3 mt-2 text-xs text-muted-foreground">
+  1115→  1115→                                  <span>{formatCurrency(p.price, p.unit)}</span>
+  1116→  1116→                                  <span>·</span>
+  1117→  1117→                                  <span>{p.city || "-"}</span>
+  1118→  1118→                                  <span>·</span>
+  1119→  1119→                                  <span className="flex items-center gap-0.5"><Eye className="h-3 w-3" />{p.views}</span>
+  1120→  1120→                                </div>
+  1121→  1121→                              </motion.div>
+  1122→  1122→                            ))}
+  1123→  1123→                          </div>
+  1124→  1124→                        </div>
+  1125→  1125→
+  1126→  1126→                        <PaginationControls
+  1127→  1127→                          pagination={productsPagination}
+  1128→  1128→                          onPageChange={(p) => fetchProducts(p, productsSearch)}
+  1129→  1129→                        />
+  1130→  1130→                      </>
+  1131→  1131→                    )}
+  1132→  1132→                  </Card>
+  1133→  1133→                </div>
+  1134→  1134→              </motion.div>
+  1135→  1135→            )}
+  1136→  1136→
+  1137→  1137→            {/* ===== SUPPLIERS TAB ===== */}
+  1138→  1138→            {activeTab === "suppliers" && (
+  1139→  1139→              <motion.div key="suppliers" variants={tabVariants} initial="hidden" animate="visible" exit="exit">
+  1140→  1140→                <div className="space-y-4">
+  1141→  1141→                  <div>
+  1142→  1142→                    <h2 className="text-lg font-semibold">Daftar Supplier</h2>
+  1143→  1143→                    <p className="text-sm text-muted-foreground">
+  1144→  1144→                      Semua supplier yang terdaftar di platform
+  1145→  1145→                    </p>
+  1146→  1146→                  </div>
+  1147→  1147→
+  1148→  1148→                  {usersLoading ? (
+  1149→  1149→                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+  1150→  1150→                      {Array.from({ length: 6 }).map((_, i) => (
+  1151→  1151→                        <Skeleton key={i} className="h-40 w-full rounded-xl" />
+  1152→  1152→                      ))}
+  1153→  1153→                    </div>
+  1154→  1154→                  ) : (
+  1155→  1155→                    <motion.div
+  1156→  1156→                      className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"
+  1157→  1157→                      variants={cardStagger}
+  1158→  1158→                      initial="hidden"
+  1159→  1159→                      animate="visible"
+  1160→  1160→                    >
+  1161→  1161→                      {users
+  1162→  1162→                        .filter((u) => u.role === "supplier")
+  1163→  1163→                        .map((user) => (
+  1164→  1164→                          <motion.div key={user.id} variants={cardItem}>
+  1165→  1165→                            <Card className="border-0 shadow-sm hover:shadow-md transition-all duration-200 h-full">
+  1166→  1166→                              <CardContent className="p-5">
+  1167→  1167→                                {/* Header */}
+  1168→  1168→                                <div className="flex items-start justify-between mb-3">
+  1169→  1169→                                  <div className="flex items-center gap-3">
+  1170→  1170→                                    <div className="h-10 w-10 rounded-xl bg-gradient-to-br from-vesta-emerald/20 to-teal-100 flex items-center justify-center shrink-0">
+  1171→  1171→                                      <Store className="h-5 w-5 text-vesta-emerald" />
+  1172→  1172→                                    </div>
+  1173→  1173→                                    <div className="min-w-0">
+  1174→  1174→                                      <p className="font-semibold text-sm truncate">{user.companyName || user.name || "-"}</p>
+  1175→  1175→                                      <p className="text-[11px] text-muted-foreground">{user.email}</p>
+  1176→  1176→                                    </div>
+  1177→  1177→                                  </div>
+  1178→  1178→                                  <Badge
+  1179→  1179→                                    variant={user.isVerified ? "default" : "secondary"}
+  1180→  1180→                                    className={
+  1181→  1181→                                      user.isVerified
+  1182→  1182→                                        ? "bg-emerald-100 text-emerald-700 border-emerald-300 hover:bg-emerald-100 shrink-0"
+  1183→  1183→                                        : "shrink-0"
+  1184→  1184→                                    }
+  1185→  1185→                                  >
+  1186→  1186→                                    {user.isVerified ? (
+  1187→  1187→                                      <><CheckCircle2 className="h-3 w-3 mr-0.5" /> Terverifikasi</>
+  1188→  1188→                                    ) : (
+  1189→  1189→                                      <><Clock className="h-3 w-3 mr-0.5" /> Belum</>
+  1190→  1190→                                    )}
+  1191→  1191→                                  </Badge>
+  1192→  1192→                                </div>
+  1193→  1193→
+  1194→  1194→                                {/* Info */}
+  1195→  1195→                                <div className="space-y-1.5 text-xs text-muted-foreground mb-4">
+  1196→  1196→                                  {user.city && (
+  1197→  1197→                                    <div className="flex items-center gap-2">
+  1198→  1198→                                      <span className="w-1.5 h-1.5 rounded-full bg-muted-foreground/30" />
+  1199→  1199→                                      {user.city}
+  1200→  1200→                                    </div>
+  1201→  1201→                                  )}
+  1202→  1202→                                  {user.phone && (
+  1203→  1203→                                    <div className="flex items-center gap-2">
+  1204→  1204→                                      <span className="w-1.5 h-1.5 rounded-full bg-muted-foreground/30" />
+  1205→  1205→                                      {user.phone}
+  1206→  1206→                                    </div>
+  1207→  1207→                                  )}
+  1208→  1208→                                </div>
+  1209→  1209→
+  1210→  1210→                                {/* Footer */}
+  1211→  1211→                                <div className="flex items-center justify-between pt-3 border-t border-border/50">
+  1212→  1212→                                  <div className="flex items-center gap-3 text-xs text-muted-foreground">
+  1213→  1213→                                    <span className="flex items-center gap-1">
+  1214→  1214→                                      <Package className="h-3.5 w-3.5" />
+  1215→  1215→                                      <span className="font-semibold text-foreground">{user.productCount}</span> produk
+  1216→  1216→                                    </span>
+  1217→  1217→                                    <span>Bergabung {formatShortDate(user.createdAt)}</span>
+  1218→  1218→                                  </div>
+  1219→  1219→                                  <Button
+  1220→  1220→                                    variant="ghost"
+  1221→  1221→                                    size="sm"
+  1222→  1222→                                    className={`h-7 text-[11px] px-2 ${user.isVerified ? "text-amber-600 hover:text-amber-700 hover:bg-amber-50" : "text-emerald-600 hover:text-emerald-700 hover:bg-emerald-50"}`}
+  1223→  1223→                                    onClick={() => {
+  1224→  1224→                                      setSelectedUser(user);
+  1225→  1225→                                      setConfirmToggleVerifyOpen(true);
+  1226→  1226→                                    }}
+  1227→  1227→                                  >
+  1228→  1228→                                    {user.isVerified ? (
+  1229→  1229→                                      <><UserX className="h-3 w-3 mr-1" /> Cabut</>
+  1230→  1230→                                    ) : (
+  1231→  1231→                                      <><UserCheck className="h-3 w-3 mr-1" /> Verifikasi</>
+  1232→  1232→                                    )}
+  1233→  1233→                                  </Button>
+  1234→  1234→                                </div>
+  1235→  1235→                              </CardContent>
+  1236→  1236→                            </Card>
+  1237→  1237→                          </motion.div>
+  1238→  1238→                        ))}
+  1239→  1239→                    </motion.div>
+  1240→  1240→                  )}
+  1241→  1241→                </div>
+  1242→  1242→              </motion.div>
+  1243→  1243→            )}
+  1244→  1244→
+  1245→  1245→            {/* ===== CATEGORIES TAB ===== */}
+  1246→  1246→            {activeTab === "categories" && (
+  1247→  1247→              <motion.div key="categories" variants={tabVariants} initial="hidden" animate="visible" exit="exit">
+  1248→  1248→                <div className="space-y-4">
+  1249→  1249→                  <div>
+  1250→  1250→                    <h2 className="text-lg font-semibold">Daftar Kategori</h2>
+  1251→  1251→                    <p className="text-sm text-muted-foreground">
+  1252→  1252→                      Kelola kategori produk di platform
+  1253→  1253→                    </p>
+  1254→  1254→                  </div>
+  1255→  1255→
+  1256→  1256→                  {categoriesLoading ? (
+  1257→  1257→                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+  1258→  1258→                      {Array.from({ length: 6 }).map((_, i) => (
+  1259→  1259→                        <Skeleton key={i} className="h-40 w-full rounded-xl" />
+  1260→  1260→                      ))}
+  1261→  1261→                    </div>
+  1262→  1262→                  ) : (
+  1263→  1263→                    <motion.div
+  1264→  1264→                      className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"
+  1265→  1265→                      variants={cardStagger}
+  1266→  1266→                      initial="hidden"
+  1267→  1267→                      animate="visible"
+  1268→  1268→                    >
+  1269→  1269→                      {categories.map((cat) => (
+  1270→  1270→                        <motion.div key={cat.id} variants={cardItem}>
+  1271→  1271→                          <Card className="border-0 shadow-sm hover:shadow-md transition-all duration-200 h-full">
+  1272→  1272→                            <CardContent className="p-5">
+  1273→  1273→                              <div className="flex items-start justify-between mb-2">
+  1274→  1274→                                <div className="min-w-0 flex-1">
+  1275→  1275→                                  {editingCatId === cat.id ? (
+  1276→  1276→                                    <div className="space-y-2">
+  1277→  1277→                                      <Input
+  1278→  1278→                                        value={editCatName}
+  1279→  1279→                                        onChange={(e) => setEditCatName(e.target.value)}
+  1280→  1280→                                        className="h-8 text-sm"
+  1281→  1281→                                        placeholder="Nama kategori"
+  1282→  1282→                                      />
+  1283→  1283→                                      <Input
+  1284→  1284→                                        value={editCatDesc}
+  1285→  1285→                                        onChange={(e) => setEditCatDesc(e.target.value)}
+  1286→  1286→                                        className="h-8 text-sm"
+  1287→  1287→                                        placeholder="Deskripsi (opsional)"
+  1288→  1288→                                      />
+  1289→  1289→                                      <div className="flex gap-2">
+  1290→  1290→                                        <Button
+  1291→  1291→                                          size="sm"
+  1292→  1292→                                          className="h-7 text-xs bg-vesta-emerald hover:bg-vesta-emerald-dark text-white"
+  1293→  1293→                                          onClick={() => {
+  1294→  1294→                                            setEditingCatId(null);
+  1295→  1295→                                            toast.success("Kategori diperbarui");
+  1296→  1296→                                          }}
+  1297→  1297→                                        >
+  1298→  1298→                                          Simpan
+  1299→  1299→                                        </Button>
+  1300→  1300→                                        <Button
+  1301→  1301→                                          variant="outline"
+  1302→  1302→                                          size="sm"
+  1303→  1303→                                          className="h-7 text-xs"
+  1304→  1304→                                          onClick={() => setEditingCatId(null)}
+  1305→  1305→                                        >
+  1306→  1306→                                          Batal
+  1307→  1307→                                        </Button>
+  1308→  1308→                                      </div>
+  1309→  1309→                                    </div>
+  1310→  1310→                                  ) : (
+  1311→  1311→                                    <>
+  1312→  1312→                                      <h3 className="font-semibold text-sm">{cat.name}</h3>
+  1313→  1313→                                      {cat.description && (
+  1314→  1314→                                        <p className="text-xs text-muted-foreground mt-1 line-clamp-2">
+  1315→  1315→                                          {cat.description}
+  1316→  1316→                                        </p>
+  1317→  1317→                                      )}
+  1318→  1318→                                    </>
+  1319→  1319→                                  )}
+  1320→  1320→                                </div>
+  1321→  1321→                                {editingCatId !== cat.id && (
+  1322→  1322→                                  <Badge
+  1323→  1323→                                    variant={cat.isActive ? "default" : "secondary"}
+  1324→  1324→                                    className={
+  1325→  1325→                                      cat.isActive
+  1326→  1326→                                        ? "bg-emerald-100 text-emerald-700 border-emerald-300 hover:bg-emerald-100 shrink-0 ml-2"
+  1327→  1327→                                        : "shrink-0 ml-2"
+  1328→  1328→                                    }
+  1329→  1329→                                  >
+  1330→  1330→                                    {cat.isActive ? "Aktif" : "Nonaktif"}
+  1331→  1331→                                  </Badge>
+  1332→  1332→                                )}
+  1333→  1333→                              </div>
+  1334→  1334→
+  1335→  1335→                              {editingCatId !== cat.id && (
+  1336→  1336→                                <>
+  1337→  1337→                                  <div className="flex items-center justify-between mt-3 pt-3 border-t border-border/50">
+  1338→  1338→                                    <div className="flex items-center gap-3">
+  1339→  1339→                                      <span className="text-sm text-muted-foreground">
+  1340→  1340→                                        <span className="font-semibold text-foreground">{cat.productCount}</span> produk
+  1341→  1341→                                      </span>
+  1342→  1342→                                      {cat.icon && (
+  1343→  1343→                                        <span className="text-[10px] text-muted-foreground bg-muted px-2 py-0.5 rounded font-mono">
+  1344→  1344→                                          {cat.icon}
+  1345→  1345→                                        </span>
+  1346→  1346→                                      )}
+  1347→  1347→                                    </div>
+  1348→  1348→                                    <div className="flex items-center gap-1">
+  1349→  1349→                                      <Button
+  1350→  1350→                                        variant="ghost"
+  1351→  1351→                                        size="sm"
+  1352→  1352→                                        className="h-7 text-xs text-muted-foreground hover:text-foreground"
+  1353→  1353→                                        onClick={() => {
+  1354→  1354→                                          setEditingCatId(cat.id);
+  1355→  1355→                                          setEditCatName(cat.name);
+  1356→  1356→                                          setEditCatDesc(cat.description || "");
+  1357→  1357→                                        }}
+  1358→  1358→                                      >
+  1359→  1359→                                        <Pencil className="h-3 w-3 mr-1" /> Edit
+  1360→  1360→                                      </Button>
+  1361→  1361→                                      <Button
+  1362→  1362→                                        variant="ghost"
+  1363→  1363→                                        size="sm"
+  1364→  1364→                                        className={`h-7 text-xs ${cat.isActive ? "text-amber-600 hover:text-amber-700 hover:bg-amber-50" : "text-emerald-600 hover:text-emerald-700 hover:bg-emerald-50"}`}
+  1365→  1365→                                        onClick={() => {
+  1366→  1366→                                          setSelectedCategory(cat);
+  1367→  1367→                                          setConfirmToggleCatOpen(true);
+  1368→  1368→                                        }}
+  1369→  1369→                                      >
+  1370→  1370→                                        {cat.isActive ? (
+  1371→  1371→                                          <><ToggleRight className="h-3.5 w-3.5 mr-1" /> Nonaktifkan</>
+  1372→  1372→                                        ) : (
+  1373→  1373→                                          <><ToggleLeft className="h-3.5 w-3.5 mr-1" /> Aktifkan</>
+  1374→  1374→                                        )}
+  1375→  1375→                                      </Button>
+  1376→  1376→                                    </div>
+  1377→  1377→                                  </div>
+  1378→  1378→                                </>
+  1379→  1379→                              )}
+  1380→  1380→                            </CardContent>
+  1381→  1381→                          </Card>
+  1382→  1382→                        </motion.div>
+  1383→  1383→                      ))}
+  1384→  1384→                    </motion.div>
+  1385→  1385→                  )}
+  1386→  1386→                </div>
+  1387→  1387→              </motion.div>
+  1388→  1388→            )}
+  1389→  1389→          </AnimatePresence>
+  1390→  1390→        </Tabs>
+  1391→  1391→      </main>
+  1392→  1392→
+  1393→  1393→      {/* ===== DIALOGS ===== */}
+  1394→  1394→
+  1395→  1395→      {/* Payment Proof Dialog */}
+  1396→  1396→      <Dialog open={proofDialogOpen} onOpenChange={setProofDialogOpen}>
+  1397→  1397→        <DialogContent>
+  1398→  1398→          <DialogHeader>
+  1399→  1399→            <DialogTitle>Bukti Pembayaran</DialogTitle>
+  1400→  1400→            <DialogDescription>
+  1401→  1401→              Iklan sorot untuk: <span className="font-medium text-foreground">{selectedAd?.product.name}</span>
+  1402→  1402→            </DialogDescription>
+  1403→  1403→          </DialogHeader>
+  1404→  1404→          <div className="rounded-xl border border-border/60 bg-muted/20 p-8 flex flex-col items-center justify-center min-h-[200px]">
+  1405→  1405→            {selectedAd?.paymentProofUrl ? (
+  1406→  1406→              <div className="text-center">
+  1407→  1407→                <ImageIcon className="h-12 w-12 text-muted-foreground/30 mx-auto mb-3" />
+  1408→  1408→                <p className="text-sm text-muted-foreground">Bukti pembayaran tersedia</p>
+  1409→  1409→                <p className="text-xs text-muted-foreground mt-1 break-all max-w-xs">
+  1410→  1410→                  {selectedAd.paymentProofUrl}
+  1411→  1411→                </p>
+  1412→  1412→              </div>
+  1413→  1413→            ) : (
+  1414→  1414→              <div className="text-center">
+  1415→  1415→                <ImageIcon className="h-12 w-12 text-muted-foreground/30 mx-auto mb-3" />
+  1416→  1416→                <p className="text-sm text-muted-foreground">Tidak ada bukti pembayaran</p>
+  1417→  1417→              </div>
+  1418→  1418→            )}
+  1419→  1419→          </div>
+  1420→  1420→          <DialogFooter>
+  1421→  1421→            <Button variant="outline" onClick={() => setProofDialogOpen(false)}>
+  1422→  1422→              Tutup
+  1423→  1423→            </Button>
+  1424→  1424→          </DialogFooter>
+  1425→  1425→        </DialogContent>
+  1426→  1426→      </Dialog>
+  1427→  1427→
+  1428→  1428→      {/* Approve Confirmation Dialog */}
+  1429→  1429→      <AlertDialog open={confirmApproveOpen} onOpenChange={setConfirmApproveOpen}>
+  1430→  1430→        <AlertDialogContent>
+  1431→  1431→          <AlertDialogHeader>
+  1432→  1432→            <AlertDialogTitle>Setujui Iklan Sorot?</AlertDialogTitle>
+  1433→  1433→            <AlertDialogDescription>
+  1434→  1434→              Anda akan menyetujui iklan sorot untuk produk{" "}
+  1435→  1435→              <span className="font-medium text-foreground">{selectedAd?.product.name}</span> dari{" "}
+  1436→  1436→              <span className="font-medium text-foreground">{selectedAd?.supplier.companyName}</span>.
+  1437→  1437→              Iklan akan aktif selama 24 jam sejak disetujui.
+  1438→  1438→            </AlertDialogDescription>
+  1439→  1439→          </AlertDialogHeader>
+  1440→  1440→          <AlertDialogFooter>
+  1441→  1441→            <AlertDialogCancel disabled={actionLoading}>Batal</AlertDialogCancel>
+  1442→  1442→            <AlertDialogAction
+  1443→  1443→              onClick={handleApprove}
+  1444→  1444→              disabled={actionLoading}
+  1445→  1445→              className="bg-emerald-600 hover:bg-emerald-700 text-white"
+  1446→  1446→            >
+  1447→  1447→              {actionLoading ? (
+  1448→  1448→                <>
+  1449→  1449→                  <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+  1450→  1450→                  Memproses...
+  1451→  1451→                </>
+  1452→  1452→              ) : (
+  1453→  1453→                "Ya, Setujui"
+  1454→  1454→              )}
+  1455→  1455→            </AlertDialogAction>
+  1456→  1456→          </AlertDialogFooter>
+  1457→  1457→        </AlertDialogContent>
+  1458→  1458→      </AlertDialog>
+  1459→  1459→
+  1460→  1460→      {/* Reject Dialog */}
+  1461→  1461→      <Dialog open={rejectDialogOpen} onOpenChange={setRejectDialogOpen}>
+  1462→  1462→        <DialogContent>
+  1463→  1463→          <DialogHeader>
+  1464→  1464→            <DialogTitle>Tolak Iklan Sorot</DialogTitle>
+  1465→  1465→            <DialogDescription>
+  1466→  1466→              Iklan sorot untuk: <span className="font-medium text-foreground">{selectedAd?.product.name}</span>
+  1467→  1467→            </DialogDescription>
+  1468→  1468→          </DialogHeader>
+  1469→  1469→          <div className="space-y-3">
+  1470→  1470→            <Label htmlFor="reject-reason">Alasan Penolakan</Label>
+  1471→  1471→            <Textarea
+  1472→  1472→              id="reject-reason"
+  1473→  1473→              placeholder="Masukkan alasan penolakan..."
+  1474→  1474→              value={rejectReason}
+  1475→  1475→              onChange={(e) => setRejectReason(e.target.value)}
+  1476→  1476→              rows={4}
+  1477→  1477→            />
+  1478→  1478→            {rejectDialogOpen && !rejectReason.trim() && (
+  1479→  1479→              <p className="text-xs text-destructive">Alasan penolakan wajib diisi</p>
+  1480→  1480→            )}
+  1481→  1481→          </div>
+  1482→  1482→          <DialogFooter>
+  1483→  1483→            <Button
+  1484→  1484→              variant="outline"
+  1485→  1485→              onClick={() => setRejectDialogOpen(false)}
+  1486→  1486→              disabled={actionLoading}
+  1487→  1487→            >
+  1488→  1488→              Batal
+  1489→  1489→            </Button>
+  1490→  1490→            <Button
+  1491→  1491→              onClick={handleReject}
+  1492→  1492→              disabled={actionLoading || !rejectReason.trim()}
+  1493→  1493→              className="bg-red-600 hover:bg-red-700 text-white"
+  1494→  1494→            >
+  1495→  1495→              {actionLoading ? (
+  1496→  1496→                <>
+  1497→  1497→                  <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+  1498→  1498→                  Memproses...
+  1499→  1499→                </>
+  1500→  1500→              ) : (
+  1501→  1501→                "Tolak"
+  1502→  1502→              )}
+  1503→  1503→            </Button>
+  1504→  1504→          </DialogFooter>
+  1505→  1505→        </DialogContent>
+  1506→  1506→      </Dialog>
+  1507→  1507→
+  1508→  1508→      {/* Deactivate Confirmation Dialog */}
+  1509→  1509→      <AlertDialog open={confirmDeactivateOpen} onOpenChange={setConfirmDeactivateOpen}>
+  1510→  1510→        <AlertDialogContent>
+  1511→  1511→          <AlertDialogHeader>
+  1512→  1512→            <AlertDialogTitle>Nonaktifkan Iklan Sorot?</AlertDialogTitle>
+  1513→  1513→            <AlertDialogDescription>
+  1514→  1514→              Anda akan menonaktifkan iklan sorot untuk produk{" "}
+  1515→  1515→              <span className="font-medium text-foreground">{selectedAd?.product.name}</span>.
+  1516→  1516→              Iklan akan langsung dinonaktifkan dan tidak ditampilkan.
+  1517→  1517→            </AlertDialogDescription>
+  1518→  1518→          </AlertDialogHeader>
+  1519→  1519→          <AlertDialogFooter>
+  1520→  1520→            <AlertDialogCancel disabled={actionLoading}>Batal</AlertDialogCancel>
+  1521→  1521→            <AlertDialogAction
+  1522→  1522→              onClick={handleDeactivate}
+  1523→  1523→              disabled={actionLoading}
+  1524→  1524→              className="bg-red-600 hover:bg-red-700 text-white"
+  1525→  1525→            >
+  1526→  1526→              {actionLoading ? (
+  1527→  1527→                <>
+  1528→  1528→                  <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+  1529→  1529→                  Memproses...
+  1530→  1530→                </>
+  1531→  1531→              ) : (
+  1532→  1532→                "Ya, Nonaktifkan"
+  1533→  1533→              )}
+  1534→  1534→            </AlertDialogAction>
+  1535→  1535→          </AlertDialogFooter>
+  1536→  1536→        </AlertDialogContent>
+  1537→  1537→      </AlertDialog>
+  1538→  1538→
+  1539→  1539→      {/* Toggle Verification Dialog */}
+  1540→  1540→      <AlertDialog open={confirmToggleVerifyOpen} onOpenChange={setConfirmToggleVerifyOpen}>
+  1541→  1541→        <AlertDialogContent>
+  1542→  1542→          <AlertDialogHeader>
+  1543→  1543→            <AlertDialogTitle>
+  1544→  1544→              {selectedUser?.isVerified ? "Cabut Verifikasi Supplier?" : "Verifikasi Supplier?"}
+  1545→  1545→            </AlertDialogTitle>
+  1546→  1546→            <AlertDialogDescription>
+  1547→  1547→              {selectedUser?.isVerified
+  1548→  1548→                ? `Anda akan mencabut verifikasi untuk ${selectedUser?.companyName || selectedUser?.name}.`
+  1549→  1549→                : `Anda akan memverifikasi ${selectedUser?.companyName || selectedUser?.name} sebagai supplier terpercaya.`
+  1550→  1550→              }
+  1551→  1551→            </AlertDialogDescription>
+  1552→  1552→          </AlertDialogHeader>
+  1553→  1553→          <AlertDialogFooter>
+  1554→  1554→            <AlertDialogCancel disabled={actionLoading}>Batal</AlertDialogCancel>
+  1555→  1555→            <AlertDialogAction
+  1556→  1556→              onClick={handleToggleVerify}
+  1557→  1557→              disabled={actionLoading}
+  1558→  1558→              className={selectedUser?.isVerified ? "bg-amber-600 hover:bg-amber-700 text-white" : "bg-emerald-600 hover:bg-emerald-700 text-white"}
+  1559→  1559→            >
+  1560→  1560→              {actionLoading ? (
+  1561→  1561→                <>
+  1562→  1562→                  <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+  1563→  1563→                  Memproses...
+  1564→  1564→                </>
+  1565→  1565→              ) : (
+  1566→  1566→                selectedUser?.isVerified ? "Ya, Cabut Verifikasi" : "Ya, Verifikasi"
+  1567→  1567→              )}
+  1568→  1568→            </AlertDialogAction>
+  1569→  1569→          </AlertDialogFooter>
+  1570→  1570→        </AlertDialogContent>
+  1571→  1571→      </AlertDialog>
+  1572→  1572→
+  1573→  1573→      {/* Toggle Category Dialog */}
+  1574→  1574→      <AlertDialog open={confirmToggleCatOpen} onOpenChange={setConfirmToggleCatOpen}>
+  1575→  1575→        <AlertDialogContent>
+  1576→  1576→          <AlertDialogHeader>
+  1577→  1577→            <AlertDialogTitle>
+  1578→  1578→              {selectedCategory?.isActive ? "Nonaktifkan Kategori?" : "Aktifkan Kategori?"}
+  1579→  1579→            </AlertDialogTitle>
+  1580→  1580→            <AlertDialogDescription>
+  1581→  1581→              {selectedCategory?.isActive
+  1582→  1582→                ? `Kategori "${selectedCategory?.name}" akan dinonaktifkan. Produk dalam kategori ini tidak akan ditampilkan.`
+  1583→  1583→                : `Kategori "${selectedCategory?.name}" akan diaktifkan kembali.`
+  1584→  1584→              }
+  1585→  1585→            </AlertDialogDescription>
+  1586→  1586→          </AlertDialogHeader>
+  1587→  1587→          <AlertDialogFooter>
+  1588→  1588→            <AlertDialogCancel disabled={actionLoading}>Batal</AlertDialogCancel>
+  1589→  1589→            <AlertDialogAction
+  1590→  1590→              onClick={handleToggleCategory}
+  1591→  1591→              disabled={actionLoading}
+  1592→  1592→              className={selectedCategory?.isActive ? "bg-amber-600 hover:bg-amber-700 text-white" : "bg-emerald-600 hover:bg-emerald-700 text-white"}
+  1593→  1593→            >
+  1594→  1594→              {actionLoading ? (
+  1595→  1595→                <>
+  1596→  1596→                  <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+  1597→  1597→                  Memproses...
+  1598→  1598→                </>
+  1599→  1599→              ) : (
+  1600→  1600→                selectedCategory?.isActive ? "Ya, Nonaktifkan" : "Ya, Aktifkan"
+  1601→  1601→              )}
+  1602→  1602→            </AlertDialogAction>
+  1603→  1603→          </AlertDialogFooter>
+  1604→  1604→        </AlertDialogContent>
+  1605→  1605→      </AlertDialog>
+  1606→  1606→    </div>
+  1607→  1607→  );
+  1608→  1608→}
+  1609→  1609→
+  1610→  1610→// Export login link text constant for use in other components
+  1611→  1611→export const ADMIN_EMAIL = "admin@vestagrosir.com";

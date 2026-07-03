@@ -15,6 +15,10 @@ import {
   Share2,
   Clock,
   ArrowRight,
+  MessageSquare,
+  Send,
+  ChevronDown,
+  Loader2,
   Wheat,
   Candy,
   Droplets,
@@ -40,6 +44,9 @@ import {
 } from "@/components/ui/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Card, CardContent } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
 import { motion, AnimatePresence } from "framer-motion";
 import { toast } from "sonner";
 import { useRecentlyViewed } from "@/hooks/use-recently-viewed";
@@ -213,6 +220,44 @@ export function ProductDetailModal({
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const { addRecent } = useRecentlyViewed();
+
+  // Inquiry form state
+  const [inquiryOpen, setInquiryOpen] = useState(false);
+  const [inquirySubmitting, setInquirySubmitting] = useState(false);
+  const [inquiryForm, setInquiryForm] = useState({
+    buyerName: "", buyerPhone: "", buyerEmail: "", message: "",
+  });
+
+  const handleSendInquiry = async () => {
+    if (!product || !inquiryForm.message.trim()) return;
+    setInquirySubmitting(true);
+    try {
+      const res = await fetch("/api/inquiries", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          productId: product.id,
+          supplierId: product.supplierId,
+          buyerName: inquiryForm.buyerName.trim() || null,
+          buyerPhone: inquiryForm.buyerPhone.trim() || null,
+          buyerEmail: inquiryForm.buyerEmail.trim() || null,
+          message: inquiryForm.message.trim(),
+        }),
+      });
+      if (res.ok) {
+        toast.success("Pesan berhasil dikirim!");
+        setInquiryForm({ buyerName: "", buyerPhone: "", buyerEmail: "", message: "" });
+        setInquiryOpen(false);
+      } else {
+        const data = await res.json();
+        toast.error(data.error || "Gagal mengirim pesan");
+      }
+    } catch {
+      toast.error("Gagal mengirim pesan. Coba lagi.");
+    } finally {
+      setInquirySubmitting(false);
+    }
+  };
 
   const fetchProduct = useCallback(async (slug: string) => {
     setLoading(true);
@@ -628,6 +673,91 @@ export function ProductDetailModal({
                       Kunjungi Website
                     </Button>
                   )}
+                </div>
+
+                {/* Inquiry Form - Collapsible */}
+                <div className="pt-3">
+                  <button
+                    onClick={() => setInquiryOpen(!inquiryOpen)}
+                    className="w-full flex items-center justify-between p-3 rounded-xl border border-dashed border-vesta-emerald/30 hover:border-vesta-emerald/50 hover:bg-vesta-emerald/5 transition-all duration-200 group"
+                  >
+                    <div className="flex items-center gap-2.5">
+                      <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-vesta-emerald/10 group-hover:bg-vesta-emerald/20 transition-colors">
+                        <MessageSquare className="h-4 w-4 text-vesta-emerald" />
+                      </div>
+                      <div className="text-left">
+                        <p className="text-sm font-semibold text-foreground">Kirim Pesan ke Supplier</p>
+                        <p className="text-xs text-muted-foreground">Tanya ketersediaan & harga langsung ke supplier</p>
+                      </div>
+                    </div>
+                    <ChevronDown className={`h-4 w-4 text-muted-foreground transition-transform duration-300 ${inquiryOpen ? "rotate-180" : ""}`} />
+                  </button>
+                  <AnimatePresence>
+                    {inquiryOpen && (
+                      <motion.div
+                        initial={{ height: 0, opacity: 0 }}
+                        animate={{ height: "auto", opacity: 1 }}
+                        exit={{ height: 0, opacity: 0 }}
+                        transition={{ duration: 0.3, ease: "easeInOut" }}
+                        className="overflow-hidden"
+                      >
+                        <div className="pt-3 space-y-3">
+                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <div>
+                              <Label htmlFor="inq-name" className="text-xs text-muted-foreground">Nama <span className="text-muted-foreground/50">(opsional)</span></Label>
+                              <Input
+                                id="inq-name"
+                                placeholder="Nama Anda"
+                                value={inquiryForm.buyerName}
+                                onChange={(e) => setInquiryForm(p => ({ ...p, buyerName: e.target.value }))}
+                                className="mt-1 h-9 text-sm"
+                              />
+                            </div>
+                            <div>
+                              <Label htmlFor="inq-phone" className="text-xs text-muted-foreground">No. HP / WhatsApp <span className="text-muted-foreground/50">(opsional)</span></Label>
+                              <Input
+                                id="inq-phone"
+                                placeholder="08xxxxxxxxxx"
+                                value={inquiryForm.buyerPhone}
+                                onChange={(e) => setInquiryForm(p => ({ ...p, buyerPhone: e.target.value }))}
+                                className="mt-1 h-9 text-sm"
+                              />
+                            </div>
+                          </div>
+                          <div>
+                            <Label htmlFor="inq-email" className="text-xs text-muted-foreground">Email <span className="text-muted-foreground/50">(opsional)</span></Label>
+                            <Input
+                              id="inq-email"
+                              placeholder="email@contoh.com"
+                              type="email"
+                              value={inquiryForm.buyerEmail}
+                              onChange={(e) => setInquiryForm(p => ({ ...p, buyerEmail: e.target.value }))}
+                              className="mt-1 h-9 text-sm"
+                            />
+                          </div>
+                          <div>
+                            <Label htmlFor="inq-msg" className="text-xs text-muted-foreground">Pesan <span className="text-vesta-emerald">*</span></Label>
+                            <Textarea
+                              id="inq-msg"
+                              placeholder="Tanyakan ketersediaan, harga, atau negosiasi..."
+                              value={inquiryForm.message}
+                              onChange={(e) => setInquiryForm(p => ({ ...p, message: e.target.value }))}
+                              className="mt-1 text-sm min-h-[80px] resize-none"
+                              rows={3}
+                            />
+                          </div>
+                          <Button
+                            className="w-full h-10 text-sm font-semibold bg-vesta-emerald hover:bg-vesta-emerald-dark text-white gap-2"
+                            onClick={handleSendInquiry}
+                            disabled={inquirySubmitting || !inquiryForm.message.trim()}
+                          >
+                            {inquirySubmitting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
+                            Kirim Pesan
+                          </Button>
+                        </div>
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
                 </div>
 
                 {/* Supplier products link */}

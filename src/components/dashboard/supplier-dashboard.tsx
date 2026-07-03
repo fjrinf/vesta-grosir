@@ -18,8 +18,9 @@ import { motion, AnimatePresence } from "framer-motion";
 import {
   ArrowLeft, Package, Eye, Phone, MessageCircle, Globe, Clock,
   Sparkles, Plus, BarChart3, TrendingUp, User, LogOut, Inbox,
-  Pencil, Trash2, Loader2
+  Pencil, Trash2, Loader2, Mail, MailOpen, CheckCheck, Send
 } from "lucide-react";
+import { Separator } from "@/components/ui/separator";
 
 interface Product {
   id: string; name: string; slug: string; description: string | null; price: number | null; unit: string | null;
@@ -40,6 +41,22 @@ interface AnalyticsData {
 interface HighlightAd {
   id: string; productId: string; status: string; createdAt: string; expiresAt: string | null;
   product: { name: string; slug: string };
+}
+
+interface SupplierProfile {
+  id: string; email: string; name: string | null; companyName: string | null;
+  phone: string | null; whatsapp: string | null; city: string | null;
+  address: string | null; website: string | null; isVerified: boolean;
+  role: string; imageLogoUrl: string | null; productCount: number;
+  createdAt?: string;
+}
+
+interface Inquiry {
+  id: string; productId: string; supplierId: string;
+  buyerName: string | null; buyerPhone: string | null; buyerEmail: string | null;
+  message: string; isRead: boolean; repliedAt: string | null;
+  reply: string | null; createdAt: string; updatedAt: string;
+  product: { id: string; name: string; slug: string };
 }
 
 interface SupplierDashboardProps {
@@ -111,6 +128,24 @@ export function SupplierDashboard({ supplierId, supplierName, onLogout, onBack }
   const [submittingAd, setSubmittingAd] = useState(false);
   const [selectedProduct, setSelectedProduct] = useState("");
 
+  // Profile state
+  const [profile, setProfile] = useState<SupplierProfile | null>(null);
+  const [profileLoading, setProfileLoading] = useState(false);
+  const [profileSaving, setProfileSaving] = useState(false);
+  const [profileForm, setProfileForm] = useState({
+    name: "", companyName: "", phone: "", whatsapp: "", city: "", address: "", website: "",
+  });
+
+  // Inquiries state
+  const [inquiries, setInquiries] = useState<Inquiry[]>([]);
+  const [unreadCount, setUnreadCount] = useState(0);
+  const [inquiriesLoading, setInquiriesLoading] = useState(false);
+  const [inquiryDialogOpen, setInquiryDialogOpen] = useState(false);
+  const [selectedInquiry, setSelectedInquiry] = useState<Inquiry | null>(null);
+  const [replyText, setReplyText] = useState("");
+  const [replySending, setReplySending] = useState(false);
+  const [markingRead, setMarkingRead] = useState(false);
+
   // Product form state
   const [categories, setCategories] = useState<Category[]>([]);
   const [productDialogOpen, setProductDialogOpen] = useState(false);
@@ -168,8 +203,52 @@ export function SupplierDashboard({ supplierId, supplierName, onLogout, onBack }
     }
   }, [supplierId]);
 
+  // Profile fetch
+  const fetchProfile = useCallback(async () => {
+    setProfileLoading(true);
+    try {
+      const res = await fetch(`/api/supplier/profile?supplierId=${supplierId}`);
+      if (res.ok) {
+        const data = await res.json();
+        setProfile(data);
+        setProfileForm({
+          name: data.name || "",
+          companyName: data.companyName || "",
+          phone: data.phone || "",
+          whatsapp: data.whatsapp || "",
+          city: data.city || "",
+          address: data.address || "",
+          website: data.website || "",
+        });
+      }
+    } catch {
+      // silent fail
+    } finally {
+      setProfileLoading(false);
+    }
+  }, [supplierId]);
+
+  // Inquiries fetch
+  const fetchInquiries = useCallback(async () => {
+    setInquiriesLoading(true);
+    try {
+      const res = await fetch(`/api/supplier/inquiries?supplierId=${supplierId}`);
+      if (res.ok) {
+        const data = await res.json();
+        setInquiries(data.inquiries || []);
+        setUnreadCount(data.unreadCount || 0);
+      }
+    } catch {
+      // silent fail
+    } finally {
+      setInquiriesLoading(false);
+    }
+  }, [supplierId]);
+
   useEffect(() => { fetchCategories(); }, [fetchCategories]);
   useEffect(() => { fetchDashboardData(); }, [fetchDashboardData]);
+  useEffect(() => { fetchProfile(); }, [fetchProfile]);
+  useEffect(() => { fetchInquiries(); }, [fetchInquiries]);
 
   // ===== Product Form Logic =====
   const openAddProduct = () => {
@@ -320,6 +399,108 @@ export function SupplierDashboard({ supplierId, supplierName, onLogout, onBack }
     }
   };
 
+  // ===== Profile Save Handler =====
+  const handleProfileSave = async () => {
+    if (!profileForm.name.trim()) { toast.error("Nama PIC wajib diisi"); return; }
+    setProfileSaving(true);
+    try {
+      const res = await fetch("/api/supplier/profile", {
+        method: "PUT",
+        headers: supplierHeaders(),
+        body: JSON.stringify({
+          name: profileForm.name.trim(),
+          companyName: profileForm.companyName.trim() || null,
+          phone: profileForm.phone.trim() || null,
+          whatsapp: profileForm.whatsapp.trim() || null,
+          city: profileForm.city || null,
+          address: profileForm.address.trim() || null,
+          website: profileForm.website.trim() || null,
+        }),
+      });
+      const data = await res.json();
+      if (res.ok) {
+        toast.success("Profil berhasil diperbarui!");
+        setProfile(data.user);
+      } else {
+        toast.error(data.error || "Gagal memperbarui profil");
+      }
+    } catch {
+      toast.error("Terjadi kesalahan jaringan");
+    } finally {
+      setProfileSaving(false);
+    }
+  };
+
+  // ===== Inquiry Handlers =====
+  const openInquiryDialog = (inquiry: Inquiry) => {
+    setSelectedInquiry(inquiry);
+    setReplyText(inquiry.reply || "");
+    setInquiryDialogOpen(true);
+  };
+
+  const handleMarkAsRead = async () => {
+    if (!selectedInquiry || selectedInquiry.isRead) return;
+    setMarkingRead(true);
+    try {
+      const res = await fetch(`/api/supplier/inquiries/${selectedInquiry.id}`, {
+        method: "PUT",
+        headers: supplierHeaders(),
+        body: JSON.stringify({ isRead: true }),
+      });
+      if (res.ok) {
+        setInquiries((prev) =>
+          prev.map((i) => (i.id === selectedInquiry.id ? { ...i, isRead: true } : i))
+        );
+        setUnreadCount((prev) => Math.max(prev - 1, 0));
+        setSelectedInquiry((prev) => (prev ? { ...prev, isRead: true } : null));
+        toast.success("Pesan ditandai sudah dibaca");
+      }
+    } catch {
+      toast.error("Gagal menandai pesan");
+    } finally {
+      setMarkingRead(false);
+    }
+  };
+
+  const handleReplySend = async () => {
+    if (!selectedInquiry || !replyText.trim()) { toast.error("Balasan tidak boleh kosong"); return; }
+    setReplySending(true);
+    try {
+      const res = await fetch(`/api/supplier/inquiries/${selectedInquiry.id}`, {
+        method: "PUT",
+        headers: supplierHeaders(),
+        body: JSON.stringify({ isRead: true, reply: replyText.trim() }),
+      });
+      const data = await res.json();
+      if (res.ok) {
+        setInquiries((prev) =>
+          prev.map((i) =>
+            i.id === selectedInquiry.id
+              ? { ...i, isRead: true, reply: replyText.trim(), repliedAt: new Date().toISOString() }
+              : i
+          )
+        );
+        setUnreadCount((prev) => {
+          if (!selectedInquiry.isRead) return Math.max(prev - 1, 0);
+          return prev;
+        });
+        setSelectedInquiry((prev) =>
+          prev
+            ? { ...prev, isRead: true, reply: replyText.trim(), repliedAt: new Date().toISOString() }
+            : null
+        );
+        setReplyText("");
+        toast.success("Balasan berhasil dikirim!");
+      } else {
+        toast.error(data.error || "Gagal mengirim balasan");
+      }
+    } catch {
+      toast.error("Terjadi kesalahan jaringan");
+    } finally {
+      setReplySending(false);
+    }
+  };
+
   const formatPrice = (price: number | null) => {
     if (!price) return "Hubungi Supplier";
     return new Intl.NumberFormat("id-ID", { style: "currency", currency: "IDR", minimumFractionDigits: 0 }).format(price);
@@ -427,6 +608,10 @@ export function SupplierDashboard({ supplierId, supplierName, onLogout, onBack }
                 <BarChart3 className="h-4 w-4 mr-1.5" />
                 <span className="hidden xs:inline">Ringkasan</span>
               </TabsTrigger>
+              <TabsTrigger value="profile" className="text-xs sm:text-sm data-[state=active]:bg-vesta-emerald data-[state=active]:text-white data-[state=active]:shadow-sm rounded-md px-3 sm:px-4 py-2 transition-all">
+                <User className="h-4 w-4 mr-1.5" />
+                <span className="hidden xs:inline">Profil</span>
+              </TabsTrigger>
               <TabsTrigger value="products" className="text-xs sm:text-sm data-[state=active]:bg-vesta-emerald data-[state=active]:text-white data-[state=active]:shadow-sm rounded-md px-3 sm:px-4 py-2 transition-all">
                 <Package className="h-4 w-4 mr-1.5" />
                 <span className="hidden xs:inline">Produk</span>
@@ -438,6 +623,15 @@ export function SupplierDashboard({ supplierId, supplierName, onLogout, onBack }
               <TabsTrigger value="analytics" className="text-xs sm:text-sm data-[state=active]:bg-vesta-emerald data-[state=active]:text-white data-[state=active]:shadow-sm rounded-md px-3 sm:px-4 py-2 transition-all">
                 <TrendingUp className="h-4 w-4 mr-1.5" />
                 <span className="hidden xs:inline">Analitik</span>
+              </TabsTrigger>
+              <TabsTrigger value="inquiries" className="text-xs sm:text-sm data-[state=active]:bg-vesta-emerald data-[state=active]:text-white data-[state=active]:shadow-sm rounded-md px-3 sm:px-4 py-2 transition-all relative">
+                <Inbox className="h-4 w-4 mr-1.5" />
+                <span className="hidden xs:inline">Pesan</span>
+                {unreadCount > 0 && (
+                  <span className="absolute -top-1 -right-1 h-4 min-w-4 px-1 rounded-full bg-red-500 text-white text-[10px] font-bold flex items-center justify-center">
+                    {unreadCount > 9 ? "9+" : unreadCount}
+                  </span>
+                )}
               </TabsTrigger>
             </TabsList>
 
@@ -517,6 +711,181 @@ export function SupplierDashboard({ supplierId, supplierName, onLogout, onBack }
                       )}
                     </CardContent>
                   </Card>
+                </motion.div>
+              )}
+
+              {/* Profile */}
+              {activeTab === "profile" && (
+                <motion.div key="profile" variants={tabVariants} initial="hidden" animate="visible" exit="exit">
+                  {profileLoading ? (
+                    <div className="space-y-4">
+                      {Array.from({ length: 6 }).map((_, i) => (
+                        <Skeleton key={i} className="h-12 w-full rounded-xl" />
+                      ))}
+                    </div>
+                  ) : (
+                    <>
+                      {/* Verification Status & Quick Stats */}
+                      <Card className="mb-6 border-0 shadow-sm">
+                        <CardContent className="p-5 sm:p-6">
+                          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                            <div className="flex items-center gap-3">
+                              <div className="h-12 w-12 rounded-full bg-gradient-to-br from-vesta-emerald to-emerald-400 flex items-center justify-center ring-4 ring-vesta-emerald/10">
+                                <User className="h-6 w-6 text-white" />
+                              </div>
+                              <div>
+                                <div className="flex items-center gap-2">
+                                  <h3 className="text-base font-semibold">{profile?.companyName || profile?.name || "Supplier"}</h3>
+                                  {profile?.isVerified ? (
+                                    <Badge className="bg-emerald-100 text-emerald-700 border-emerald-200 hover:bg-emerald-100 text-[11px]">
+                                      <CheckCheck className="h-3 w-3 mr-1" /> Terverifikasi ✓
+                                    </Badge>
+                                  ) : (
+                                    <Badge className="bg-amber-100 text-amber-700 border-amber-200 hover:bg-amber-100 text-[11px]">
+                                      Menunggu Verifikasi
+                                    </Badge>
+                                  )}
+                                </div>
+                                {!profile?.isVerified && (
+                                  <p className="text-[11px] text-amber-600 mt-0.5">Akun Anda sedang menunggu verifikasi oleh admin</p>
+                                )}
+                              </div>
+                            </div>
+                            <div className="flex items-center gap-4 text-xs text-muted-foreground">
+                              <span className="flex items-center gap-1"><Package className="h-3.5 w-3.5" /> {analytics?.stats.totalProducts || 0} Produk</span>
+                              <span className="flex items-center gap-1"><Eye className="h-3.5 w-3.5" /> {analytics?.stats.totalProductViews || 0} Tampilan</span>
+                            </div>
+                          </div>
+                          {profile && (
+                            <p className="text-[11px] text-muted-foreground/70 mt-3">Bergabung sejak {new Date(profile.createdAt || Date.now()).toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" })}</p>
+                          )}
+                        </CardContent>
+                      </Card>
+
+                      {/* Profile Form */}
+                      <Card className="border-0 shadow-sm">
+                        <CardHeader className="pb-2">
+                          <CardTitle className="text-sm font-semibold">Informasi Profil</CardTitle>
+                        </CardHeader>
+                        <CardContent>
+                          <div className="space-y-4">
+                            {/* Name + Company */}
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                              <div className="space-y-2">
+                                <Label htmlFor="sp-name">Nama PIC <span className="text-destructive">*</span></Label>
+                                <Input
+                                  id="sp-name"
+                                  placeholder="Nama penanggung jawab"
+                                  value={profileForm.name}
+                                  onChange={(e) => setProfileForm((p) => ({ ...p, name: e.target.value }))}
+                                />
+                              </div>
+                              <div className="space-y-2">
+                                <Label htmlFor="sp-company">Nama Perusahaan</Label>
+                                <Input
+                                  id="sp-company"
+                                  placeholder="Nama perusahaan/Usaha"
+                                  value={profileForm.companyName}
+                                  onChange={(e) => setProfileForm((p) => ({ ...p, companyName: e.target.value }))}
+                                />
+                              </div>
+                            </div>
+
+                            {/* Email (read-only) */}
+                            <div className="space-y-2">
+                              <Label htmlFor="sp-email">Email</Label>
+                              <Input
+                                id="sp-email"
+                                value={profile?.email || ""}
+                                disabled
+                                className="bg-muted/50 cursor-not-allowed"
+                              />
+                              <p className="text-[11px] text-muted-foreground/60">Email tidak dapat diubah</p>
+                            </div>
+
+                            {/* Phone + WhatsApp */}
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                              <div className="space-y-2">
+                                <Label htmlFor="sp-phone">Telepon</Label>
+                                <Input
+                                  id="sp-phone"
+                                  type="tel"
+                                  placeholder="021 1234 5678"
+                                  value={profileForm.phone}
+                                  onChange={(e) => setProfileForm((p) => ({ ...p, phone: e.target.value }))}
+                                />
+                              </div>
+                              <div className="space-y-2">
+                                <Label htmlFor="sp-whatsapp">WhatsApp</Label>
+                                <Input
+                                  id="sp-whatsapp"
+                                  type="tel"
+                                  placeholder="081234567890"
+                                  value={profileForm.whatsapp}
+                                  onChange={(e) => setProfileForm((p) => ({ ...p, whatsapp: e.target.value }))}
+                                />
+                              </div>
+                            </div>
+
+                            {/* City */}
+                            <div className="space-y-2">
+                              <Label>Kota</Label>
+                              <Select value={profileForm.city} onValueChange={(v) => setProfileForm((p) => ({ ...p, city: v }))}>
+                                <SelectTrigger>
+                                  <SelectValue placeholder="Pilih kota" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                  {CITIES.map((c) => (
+                                    <SelectItem key={c} value={c}>{c}</SelectItem>
+                                  ))}
+                                </SelectContent>
+                              </Select>
+                            </div>
+
+                            {/* Address */}
+                            <div className="space-y-2">
+                              <Label htmlFor="sp-address">Alamat</Label>
+                              <Textarea
+                                id="sp-address"
+                                placeholder="Alamat lengkap perusahaan"
+                                value={profileForm.address}
+                                onChange={(e) => setProfileForm((p) => ({ ...p, address: e.target.value }))}
+                                rows={3}
+                                className="resize-none"
+                              />
+                            </div>
+
+                            {/* Website */}
+                            <div className="space-y-2">
+                              <Label htmlFor="sp-website">Website</Label>
+                              <Input
+                                id="sp-website"
+                                placeholder="https://www.contoh.com"
+                                value={profileForm.website}
+                                onChange={(e) => setProfileForm((p) => ({ ...p, website: e.target.value }))}
+                              />
+                            </div>
+
+                            <Separator />
+
+                            <div className="flex justify-end">
+                              <Button
+                                className="bg-vesta-emerald hover:bg-vesta-emerald-dark text-white shadow-sm"
+                                onClick={handleProfileSave}
+                                disabled={profileSaving}
+                              >
+                                {profileSaving ? (
+                                  <><Loader2 className="h-4 w-4 mr-2 animate-spin" /> Menyimpan...</>
+                                ) : (
+                                  "Simpan Perubahan"
+                                )}
+                              </Button>
+                            </div>
+                          </div>
+                        </CardContent>
+                      </Card>
+                    </>
+                  )}
                 </motion.div>
               )}
 
@@ -823,6 +1192,88 @@ export function SupplierDashboard({ supplierId, supplierName, onLogout, onBack }
                   </Card>
                 </motion.div>
               )}
+
+              {/* Inquiries */}
+              {activeTab === "inquiries" && (
+                <motion.div key="inquiries" variants={tabVariants} initial="hidden" animate="visible" exit="exit">
+                  <h3 className="text-base font-semibold mb-4">Pesan Masuk <span className="text-muted-foreground font-normal">({inquiries.length})</span></h3>
+                  {inquiriesLoading ? (
+                    <div className="space-y-3">
+                      {Array.from({ length: 4 }).map((_, i) => (
+                        <Skeleton key={i} className="h-24 w-full rounded-xl" />
+                      ))}
+                    </div>
+                  ) : inquiries.length === 0 ? (
+                    <Card className="border-0 shadow-sm">
+                      <div className="flex flex-col items-center justify-center py-16 text-center">
+                        <div className="h-16 w-16 rounded-2xl bg-sky-50 flex items-center justify-center mb-4">
+                          <Inbox className="h-8 w-8 text-sky-300" />
+                        </div>
+                        <p className="font-medium text-muted-foreground">Belum ada pesan masuk</p>
+                        <p className="text-sm text-muted-foreground/60 mt-1">Pesan dari pembeli akan muncul di sini</p>
+                      </div>
+                    </Card>
+                  ) : (
+                    <div className="space-y-2 max-h-[600px] overflow-y-auto scrollbar-thin">
+                      {inquiries.map((inquiry, idx) => (
+                        <motion.div
+                          key={inquiry.id}
+                          initial={{ opacity: 0, y: 8 }}
+                          animate={{ opacity: 1, y: 0 }}
+                          transition={{ duration: 0.25, delay: idx * 0.03 }}
+                        >
+                          <Card
+                            className={`border-0 shadow-sm hover:shadow-md transition-all duration-200 cursor-pointer ${!inquiry.isRead ? "bg-sky-50/40 ring-1 ring-sky-200/50" : ""}`}
+                            onClick={() => openInquiryDialog(inquiry)}
+                          >
+                            <CardContent className="p-4 flex items-start gap-3">
+                              {/* Read/Unread Indicator */}
+                              <div className="mt-1.5 shrink-0">
+                                {!inquiry.isRead ? (
+                                  <div className="h-2.5 w-2.5 rounded-full bg-blue-500 ring-4 ring-blue-100" />
+                                ) : (
+                                  <div className="h-2.5 w-2.5 rounded-full bg-gray-300" />
+                                )}
+                              </div>
+
+                              {/* Content */}
+                              <div className="flex-1 min-w-0">
+                                <div className="flex items-center justify-between gap-2">
+                                  <h4 className={`text-sm font-semibold truncate ${!inquiry.isRead ? "text-foreground" : "text-muted-foreground"}`}>
+                                    {inquiry.product.name}
+                                  </h4>
+                                  <span className="text-[10px] text-muted-foreground/70 shrink-0">{formatRelativeTime(inquiry.createdAt)}</span>
+                                </div>
+                                <p className="text-[11px] text-muted-foreground mt-0.5">
+                                  {inquiry.buyerName || "Anonim"}
+                                </p>
+                                <p className="text-xs text-muted-foreground/80 mt-1 line-clamp-2 leading-relaxed">
+                                  {inquiry.message}
+                                </p>
+                                {inquiry.reply && (
+                                  <div className="mt-2 flex items-start gap-1.5 bg-emerald-50/80 rounded-md px-2.5 py-1.5">
+                                    <Send className="h-3 w-3 text-emerald-600 mt-0.5 shrink-0" />
+                                    <p className="text-[11px] text-emerald-700 line-clamp-1">{inquiry.reply}</p>
+                                  </div>
+                                )}
+                              </div>
+
+                              {/* Icon */}
+                              <div className="shrink-0 mt-0.5">
+                                {inquiry.isRead ? (
+                                  <MailOpen className="h-4 w-4 text-muted-foreground/40" />
+                                ) : (
+                                  <Mail className="h-4 w-4 text-blue-500" />
+                                )}
+                              </div>
+                            </CardContent>
+                          </Card>
+                        </motion.div>
+                      ))}
+                    </div>
+                  )}
+                </motion.div>
+              )}
             </AnimatePresence>
           </Tabs>
         )}
@@ -1059,6 +1510,109 @@ export function SupplierDashboard({ supplierId, supplierName, onLogout, onBack }
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+
+      {/* ===== Inquiry Detail Dialog ===== */}
+      <Dialog open={inquiryDialogOpen} onOpenChange={setInquiryDialogOpen}>
+        <DialogContent className="sm:max-w-lg">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              {selectedInquiry?.isRead ? (
+                <MailOpen className="h-5 w-5 text-muted-foreground" />
+              ) : (
+                <Mail className="h-5 w-5 text-blue-500" />
+              )}
+              Detail Pesan
+            </DialogTitle>
+            <DialogDescription>
+              Pesan mengenai <strong>{selectedInquiry?.product.name}</strong>
+            </DialogDescription>
+          </DialogHeader>
+
+          {selectedInquiry && (
+            <div className="space-y-4">
+              {/* Buyer Info */}
+              <div className="rounded-xl bg-muted/50 p-3 space-y-1.5">
+                <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Info Pembeli</p>
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-sm">
+                  <div>
+                    <span className="text-[11px] text-muted-foreground">Nama</span>
+                    <p className="font-medium">{selectedInquiry.buyerName || "Tidak disertakan"}</p>
+                  </div>
+                  <div>
+                    <span className="text-[11px] text-muted-foreground">Telepon</span>
+                    <p className="font-medium">{selectedInquiry.buyerPhone || "Tidak disertakan"}</p>
+                  </div>
+                  <div>
+                    <span className="text-[11px] text-muted-foreground">Email</span>
+                    <p className="font-medium truncate">{selectedInquiry.buyerEmail || "Tidak disertakan"}</p>
+                  </div>
+                </div>
+              </div>
+
+              {/* Message */}
+              <div>
+                <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-1.5">Pesan</p>
+                <div className="rounded-xl bg-background border p-3">
+                  <p className="text-sm leading-relaxed whitespace-pre-wrap">{selectedInquiry.message}</p>
+                  <p className="text-[10px] text-muted-foreground/60 mt-2">{formatDate(selectedInquiry.createdAt)}</p>
+                </div>
+              </div>
+
+              {/* Existing Reply */}
+              {selectedInquiry.reply && (
+                <div>
+                  <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-1.5">Balasan Anda</p>
+                  <div className="rounded-xl bg-emerald-50/60 border border-emerald-200/50 p-3">
+                    <p className="text-sm leading-relaxed whitespace-pre-wrap text-emerald-800">{selectedInquiry.reply}</p>
+                    {selectedInquiry.repliedAt && (
+                      <p className="text-[10px] text-emerald-600/60 mt-2">{formatDate(selectedInquiry.repliedAt)}</p>
+                    )}
+                  </div>
+                </div>
+              )}
+
+              {/* Reply Form */}
+              <div>
+                <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-1.5">Tulis Balasan</p>
+                <Textarea
+                  placeholder="Tulis balasan Anda di sini..."
+                  value={replyText}
+                  onChange={(e) => setReplyText(e.target.value)}
+                  rows={3}
+                  className="resize-none"
+                />
+              </div>
+            </div>
+          )}
+
+          <DialogFooter className="flex-col sm:flex-row gap-2">
+            {!selectedInquiry?.isRead && (
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={handleMarkAsRead}
+                disabled={markingRead}
+                className="w-full sm:w-auto"
+              >
+                {markingRead ? <Loader2 className="h-4 w-4 mr-1.5 animate-spin" /> : <CheckCheck className="h-4 w-4 mr-1.5" />}
+                Tandai Sudah Dibaca
+              </Button>
+            )}
+            <div className="flex-1" />
+            <Button
+              className="bg-vesta-emerald hover:bg-vesta-emerald-dark text-white shadow-sm w-full sm:w-auto"
+              onClick={handleReplySend}
+              disabled={replySending || !replyText.trim()}
+            >
+              {replySending ? (
+                <><Loader2 className="h-4 w-4 mr-1.5 animate-spin" /> Mengirim...</>
+              ) : (
+                <><Send className="h-4 w-4 mr-1.5" /> Kirim Balasan</>
+              )}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

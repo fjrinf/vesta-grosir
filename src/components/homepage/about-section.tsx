@@ -234,7 +234,7 @@ export function AboutSection() {
                   <div className="shrink-0 flex flex-col sm:flex-row gap-3">
                     <Button
                       size="lg"
-                      className="bg-white text-vesta-emerald-dark font-semibold rounded-xl hover:bg-white/90 transition-all hover:shadow-lg shadow-black/10 px-6 sm:px-8"
+                      className="bg-white text-vesta-emerald-dark font-semibold rounded-xl hover:bg-white/90 transition-all hover:shadow-lg hover:shadow-white/30 shadow-black/10 px-6 sm:px-8"
                       onClick={() => {
                         const savedId = localStorage.getItem("supplierId");
                         if (savedId) {

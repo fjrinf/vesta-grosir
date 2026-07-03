@@ -1,0 +1,1064 @@
+     1→     1→"use client";
+     2→     2→
+     3→     3→import { useState, useEffect, useCallback } from "react";
+     4→     4→import { Button } from "@/components/ui/button";
+     5→     5→import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+     6→     6→import { Badge } from "@/components/ui/badge";
+     7→     7→import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+     8→     8→import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+     9→     9→import { Skeleton } from "@/components/ui/skeleton";
+    10→    10→import { Input } from "@/components/ui/input";
+    11→    11→import { Label } from "@/components/ui/label";
+    12→    12→import { Textarea } from "@/components/ui/textarea";
+    13→    13→import { Checkbox } from "@/components/ui/checkbox";
+    14→    14→import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+    15→    15→import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
+    16→    16→import { toast } from "sonner";
+    17→    17→import { motion, AnimatePresence } from "framer-motion";
+    18→    18→import {
+    19→    19→  ArrowLeft, Package, Eye, Phone, MessageCircle, Globe, Clock,
+    20→    20→  Sparkles, Plus, BarChart3, TrendingUp, User, LogOut, Inbox,
+    21→    21→  Pencil, Trash2, Loader2
+    22→    22→} from "lucide-react";
+    23→    23→
+    24→    24→interface Product {
+    25→    25→  id: string; name: string; slug: string; description: string | null; price: number | null; unit: string | null;
+    26→    26→  moq: number | null; views: number; isHalal: boolean; isBpom: boolean;
+    27→    27→  category: { id: string; name: string }; city: string | null;
+    28→    28→  whatsapp: string | null; phone: string | null; website: string | null; imageUrl: string | null;
+    29→    29→}
+    30→    30→
+    31→    31→interface Category {
+    32→    32→  id: string; name: string; slug: string;
+    33→    33→}
+    34→    34→
+    35→    35→interface AnalyticsData {
+    36→    36→  stats: { waClicks: number; phoneClicks: number; websiteClicks: number; totalProductViews: number; totalProducts: number };
+    37→    37→  recentClicks: { id: string; clickType: string; productName: string; createdAt: string }[];
+    38→    38→}
+    39→    39→
+    40→    40→interface HighlightAd {
+    41→    41→  id: string; productId: string; status: string; createdAt: string; expiresAt: string | null;
+    42→    42→  product: { name: string; slug: string };
+    43→    43→}
+    44→    44→
+    45→    45→interface SupplierDashboardProps {
+    46→    46→  supplierId: string;
+    47→    47→  supplierName: string;
+    48→    48→  onLogout: () => void;
+    49→    49→  onBack: () => void;
+    50→    50→}
+    51→    51→
+    52→    52→const CLICK_TYPE_LABELS: Record<string, { label: string; icon: React.ReactNode; color: string }> = {
+    53→    53→  wa: { label: "WhatsApp", icon: <MessageCircle className="h-3.5 w-3.5" />, color: "text-green-600 bg-green-50" },
+    54→    54→  phone: { label: "Telepon", icon: <Phone className="h-3.5 w-3.5" />, color: "text-sky-600 bg-sky-50" },
+    55→    55→  website: { label: "Website", icon: <Globe className="h-3.5 w-3.5" />, color: "text-violet-600 bg-violet-50" },
+    56→    56→  product_view: { label: "Dilihat", icon: <Eye className="h-3.5 w-3.5" />, color: "text-gray-600 bg-gray-50" },
+    57→    57→};
+    58→    58→
+    59→    59→const CATEGORY_BORDER_COLORS: Record<string, string> = {
+    60→    60→  "Tepung": "border-l-amber-400",
+    61→    61→  "Gula": "border-l-pink-400",
+    62→    62→  "Minyak": "border-l-yellow-400",
+    63→    63→  "Bumbu & Rempah": "border-l-red-400",
+    64→    64→  "Susu & Tepung Susu": "border-l-sky-300",
+    65→    65→  "Telur": "border-l-orange-300",
+    66→    66→  "Mentega & Margarin": "border-l-yellow-300",
+    67→    67→  "Cokelat & Kakao": "border-l-amber-700",
+    68→    68→  "Pengawet & Pewarna": "border-l-teal-400",
+    69→    69→  "Kemasan": "border-l-slate-400",
+    70→    70→  "Bahan Kue": "border-l-rose-400",
+    71→    71→  "Minuman & Sirup": "border-l-cyan-400",
+    72→    72→};
+    73→    73→
+    74→    74→const CATEGORY_GRADIENTS: Record<string, string> = {
+    75→    75→  "Tepung": "from-amber-100 to-orange-50",
+    76→    76→  "Gula": "from-pink-100 to-rose-50",
+    77→    77→  "Minyak": "from-yellow-100 to-amber-50",
+    78→    78→  "Bumbu & Rempah": "from-red-100 to-orange-50",
+    79→    79→  "Susu & Tepung Susu": "from-sky-100 to-blue-50",
+    80→    80→  "Telur": "from-orange-100 to-amber-50",
+    81→    81→  "Mentega & Margarin": "from-yellow-100 to-lime-50",
+    82→    82→  "Cokelat & Kakao": "from-amber-200 to-yellow-100",
+    83→    83→  "Pengawet & Pewarna": "from-teal-100 to-cyan-50",
+    84→    84→  "Kemasan": "from-slate-100 to-gray-50",
+    85→    85→  "Bahan Kue": "from-rose-100 to-pink-50",
+    86→    86→  "Minuman & Sirup": "from-cyan-100 to-sky-50",
+    87→    87→};
+    88→    88→
+    89→    89→const CITIES = ["Jakarta", "Bogor", "Depok", "Tangerang", "Bekasi"];
+    90→    90→
+    91→    91→const tabVariants = {
+    92→    92→  hidden: { opacity: 0, y: 8 },
+    93→    93→  visible: { opacity: 1, y: 0, transition: { duration: 0.3, ease: "easeOut" } },
+    94→    94→  exit: { opacity: 0, y: -4, transition: { duration: 0.15 } },
+    95→    95→};
+    96→    96→
+    97→    97→const EMPTY_PRODUCT_FORM = {
+    98→    98→  name: "", description: "", categoryId: "", price: "", unit: "", moq: "",
+    99→    99→  city: "", whatsapp: "", phone: "", website: "", imageUrl: "",
+   100→   100→  isHalal: false, isBpom: false,
+   101→   101→};
+   102→   102→
+   103→   103→type ProductFormErrors = Partial<Record<keyof typeof EMPTY_PRODUCT_FORM | "root", string>>;
+   104→   104→
+   105→   105→export function SupplierDashboard({ supplierId, supplierName, onLogout, onBack }: SupplierDashboardProps) {
+   106→   106→  const [activeTab, setActiveTab] = useState("overview");
+   107→   107→  const [analytics, setAnalytics] = useState<AnalyticsData | null>(null);
+   108→   108→  const [products, setProducts] = useState<Product[]>([]);
+   109→   109→  const [ads, setAds] = useState<HighlightAd[]>([]);
+   110→   110→  const [loading, setLoading] = useState(true);
+   111→   111→  const [submittingAd, setSubmittingAd] = useState(false);
+   112→   112→  const [selectedProduct, setSelectedProduct] = useState("");
+   113→   113→
+   114→   114→  // Product form state
+   115→   115→  const [categories, setCategories] = useState<Category[]>([]);
+   116→   116→  const [productDialogOpen, setProductDialogOpen] = useState(false);
+   117→   117→  const [editingProduct, setEditingProduct] = useState<Product | null>(null);
+   118→   118→  const [productForm, setProductForm] = useState(EMPTY_PRODUCT_FORM);
+   119→   119→  const [productFormErrors, setProductFormErrors] = useState<ProductFormErrors>({});
+   120→   120→  const [productFormSubmitting, setProductFormSubmitting] = useState(false);
+   121→   121→
+   122→   122→  // Delete confirmation state
+   123→   123→  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+   124→   124→  const [deletingProduct, setDeletingProduct] = useState<Product | null>(null);
+   125→   125→  const [isDeleting, setIsDeleting] = useState(false);
+   126→   126→
+   127→   127→  const supplierHeaders = () => ({
+   128→   128→    'Content-Type': 'application/json',
+   129→   129→    'X-Supplier-Id': supplierId,
+   130→   130→  });
+   131→   131→
+   132→   132→  const fetchCategories = useCallback(async () => {
+   133→   133→    try {
+   134→   134→      const res = await fetch('/api/categories');
+   135→   135→      if (res.ok) {
+   136→   136→        const data = await res.json();
+   137→   137→        setCategories(data.categories || []);
+   138→   138→      }
+   139→   139→    } catch {
+   140→   140→      // silent fail
+   141→   141→    }
+   142→   142→  }, []);
+   143→   143→
+   144→   144→  const fetchDashboardData = useCallback(async () => {
+   145→   145→    setLoading(true);
+   146→   146→    try {
+   147→   147→      const [analyticsRes, productsRes, adsRes] = await Promise.all([
+   148→   148→        fetch(`/api/supplier/analytics?supplierId=${supplierId}`),
+   149→   149→        fetch(`/api/products?supplierId=${supplierId}&limit=100&sort=newest`),
+   150→   150→        fetch(`/api/supplier/highlight-ads?supplierId=${supplierId}`),
+   151→   151→      ]);
+   152→   152→      if (analyticsRes.ok) {
+   153→   153→        const data = await analyticsRes.json();
+   154→   154→        setAnalytics(data);
+   155→   155→      }
+   156→   156→      if (productsRes.ok) {
+   157→   157→        const data = await productsRes.json();
+   158→   158→        setProducts(data.products || []);
+   159→   159→      }
+   160→   160→      if (adsRes.ok) {
+   161→   161→        const data = await adsRes.json();
+   162→   162→        setAds(data.ads || []);
+   163→   163→      }
+   164→   164→    } catch (err) {
+   165→   165→      console.error("Failed to fetch dashboard data:", err);
+   166→   166→    } finally {
+   167→   167→      setLoading(false);
+   168→   168→    }
+   169→   169→  }, [supplierId]);
+   170→   170→
+   171→   171→  useEffect(() => { fetchCategories(); }, [fetchCategories]);
+   172→   172→  useEffect(() => { fetchDashboardData(); }, [fetchDashboardData]);
+   173→   173→
+   174→   174→  // ===== Product Form Logic =====
+   175→   175→  const openAddProduct = () => {
+   176→   176→    setEditingProduct(null);
+   177→   177→    setProductForm({ ...EMPTY_PRODUCT_FORM });
+   178→   178→    setProductFormErrors({});
+   179→   179→    setProductDialogOpen(true);
+   180→   180→  };
+   181→   181→
+   182→   182→  const openEditProduct = (product: Product) => {
+   183→   183→    setEditingProduct(product);
+   184→   184→    setProductForm({
+   185→   185→      name: product.name,
+   186→   186→      description: product.description || "",
+   187→   187→      categoryId: product.category.id,
+   188→   188→      price: product.price != null ? String(product.price) : "",
+   189→   189→      unit: product.unit || "",
+   190→   190→      moq: product.moq != null ? String(product.moq) : "",
+   191→   191→      city: product.city || "",
+   192→   192→      whatsapp: product.whatsapp || "",
+   193→   193→      phone: product.phone || "",
+   194→   194→      website: product.website || "",
+   195→   195→      imageUrl: product.imageUrl || "",
+   196→   196→      isHalal: product.isHalal,
+   197→   197→      isBpom: product.isBpom,
+   198→   198→    });
+   199→   199→    setProductFormErrors({});
+   200→   200→    setProductDialogOpen(true);
+   201→   201→  };
+   202→   202→
+   203→   203→  const validateProductForm = (): boolean => {
+   204→   204→    const errors: ProductFormErrors = {};
+   205→   205→    if (!productForm.name.trim()) errors.name = "Nama produk wajib diisi";
+   206→   206→    if (!productForm.categoryId) errors.categoryId = "Kategori wajib dipilih";
+   207→   207→    if (!productForm.whatsapp.trim()) {
+   208→   208→      errors.whatsapp = "Nomor WhatsApp wajib diisi";
+   209→   209→    } else if (!productForm.whatsapp.startsWith("08")) {
+   210→   210→      errors.whatsapp = "Nomor harus diawali dengan 08";
+   211→   211→    }
+   212→   212→    if (productForm.price && isNaN(Number(productForm.price))) errors.price = "Harga harus berupa angka";
+   213→   213→    if (productForm.moq && isNaN(Number(productForm.moq))) errors.moq = "MOQ harus berupa angka";
+   214→   214→    setProductFormErrors(errors);
+   215→   215→    return Object.keys(errors).length === 0;
+   216→   216→  };
+   217→   217→
+   218→   218→  const handleProductSubmit = async () => {
+   219→   219→    if (!validateProductForm()) return;
+   220→   220→
+   221→   221→    setProductFormSubmitting(true);
+   222→   222→    try {
+   223→   223→      const payload = {
+   224→   224→        name: productForm.name.trim(),
+   225→   225→        description: productForm.description.trim() || null,
+   226→   226→        categoryId: productForm.categoryId,
+   227→   227→        price: productForm.price ? Number(productForm.price) : null,
+   228→   228→        unit: productForm.unit.trim() || null,
+   229→   229→        moq: productForm.moq ? Number(productForm.moq) : null,
+   230→   230→        isHalal: productForm.isHalal,
+   231→   231→        isBpom: productForm.isBpom,
+   232→   232→        city: productForm.city || null,
+   233→   233→        whatsapp: productForm.whatsapp.trim(),
+   234→   234→        phone: productForm.phone.trim() || null,
+   235→   235→        website: productForm.website.trim() || null,
+   236→   236→        imageUrl: productForm.imageUrl.trim() || null,
+   237→   237→      };
+   238→   238→
+   239→   239→      const url = editingProduct
+   240→   240→        ? `/api/supplier/products/${editingProduct.id}`
+   241→   241→        : '/api/supplier/products';
+   242→   242→      const method = editingProduct ? 'PUT' : 'POST';
+   243→   243→
+   244→   244→      const res = await fetch(url, {
+   245→   245→        method,
+   246→   246→        headers: supplierHeaders(),
+   247→   247→        body: JSON.stringify(payload),
+   248→   248→      });
+   249→   249→
+   250→   250→      const data = await res.json();
+   251→   251→
+   252→   252→      if (res.ok) {
+   253→   253→        toast.success(editingProduct ? "Produk berhasil diperbarui!" : "Produk berhasil ditambahkan!");
+   254→   254→        setProductDialogOpen(false);
+   255→   255→        fetchDashboardData();
+   256→   256→      } else {
+   257→   257→        if (data.errors) {
+   258→   258→          setProductFormErrors(data.errors as ProductFormErrors);
+   259→   259→        } else {
+   260→   260→          toast.error(data.error || "Gagal menyimpan produk");
+   261→   261→        }
+   262→   262→      }
+   263→   263→    } catch {
+   264→   264→      toast.error("Terjadi kesalahan jaringan");
+   265→   265→    } finally {
+   266→   266→      setProductFormSubmitting(false);
+   267→   267→    }
+   268→   268→  };
+   269→   269→
+   270→   270→  const openDeleteConfirm = (product: Product) => {
+   271→   271→    setDeletingProduct(product);
+   272→   272→    setDeleteDialogOpen(true);
+   273→   273→  };
+   274→   274→
+   275→   275→  const handleDeleteConfirm = async () => {
+   276→   276→    if (!deletingProduct) return;
+   277→   277→    setIsDeleting(true);
+   278→   278→    try {
+   279→   279→      const res = await fetch(`/api/supplier/products/${deletingProduct.id}`, {
+   280→   280→        method: 'DELETE',
+   281→   281→        headers: supplierHeaders(),
+   282→   282→      });
+   283→   283→      const data = await res.json();
+   284→   284→      if (res.ok) {
+   285→   285→        toast.success("Produk berhasil dihapus");
+   286→   286→        setDeleteDialogOpen(false);
+   287→   287→        setDeletingProduct(null);
+   288→   288→        fetchDashboardData();
+   289→   289→      } else {
+   290→   290→        toast.error(data.error || "Gagal menghapus produk");
+   291→   291→      }
+   292→   292→    } catch {
+   293→   293→      toast.error("Terjadi kesalahan jaringan");
+   294→   294→    } finally {
+   295→   295→      setIsDeleting(false);
+   296→   296→    }
+   297→   297→  };
+   298→   298→
+   299→   299→  const handleAdSubmit = async () => {
+   300→   300→    if (!selectedProduct) { toast.error("Pilih produk terlebih dahulu"); return; }
+   301→   301→    setSubmittingAd(true);
+   302→   302→    try {
+   303→   303→      const res = await fetch("/api/supplier/highlight-ads", {
+   304→   304→        method: "POST",
+   305→   305→        headers: { "Content-Type": "application/json" },
+   306→   306→        body: JSON.stringify({ supplierId, productId: selectedProduct }),
+   307→   307→      });
+   308→   308→      const data = await res.json();
+   309→   309→      if (res.ok) {
+   310→   310→        toast.success("Iklan sorot berhasil diajukan!");
+   311→   311→        setSelectedProduct("");
+   312→   312→        fetchDashboardData();
+   313→   313→      } else {
+   314→   314→        toast.error(data.error || "Gagal mengajukan iklan");
+   315→   315→      }
+   316→   316→    } catch {
+   317→   317→      toast.error("Terjadi kesalahan");
+   318→   318→    } finally {
+   319→   319→      setSubmittingAd(false);
+   320→   320→    }
+   321→   321→  };
+   322→   322→
+   323→   323→  const formatPrice = (price: number | null) => {
+   324→   324→    if (!price) return "Hubungi Supplier";
+   325→   325→    return new Intl.NumberFormat("id-ID", { style: "currency", currency: "IDR", minimumFractionDigits: 0 }).format(price);
+   326→   326→  };
+   327→   327→
+   328→   328→  const formatDate = (dateStr: string) => {
+   329→   329→    return new Date(dateStr).toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
+   330→   330→  };
+   331→   331→
+   332→   332→  const formatRelativeTime = (dateStr: string) => {
+   333→   333→    const now = Date.now();
+   334→   334→    const diff = now - new Date(dateStr).getTime();
+   335→   335→    const mins = Math.floor(diff / 60000);
+   336→   336→    if (mins < 1) return "Baru saja";
+   337→   337→    if (mins < 60) return `${mins} menit lalu`;
+   338→   338→    const hours = Math.floor(mins / 60);
+   339→   339→    if (hours < 24) return `${hours} jam lalu`;
+   340→   340→    const days = Math.floor(hours / 24);
+   341→   341→    return `${days} hari lalu`;
+   342→   342→  };
+   343→   343→
+   344→   344→  const statusBadge = (status: string) => {
+   345→   345→    const map: Record<string, { label: string; variant: "default" | "secondary" | "destructive" | "outline"; className?: string }> = {
+   346→   346→      pending: { label: "Menunggu", variant: "secondary", className: "bg-amber-100 text-amber-700 border-amber-200 hover:bg-amber-100" },
+   347→   347→      active: { label: "Aktif", variant: "default", className: "bg-emerald-100 text-emerald-700 border-emerald-200 hover:bg-emerald-100" },
+   348→   348→      rejected: { label: "Ditolak", variant: "destructive", className: "bg-red-100 text-red-700 border-red-200 hover:bg-red-100" },
+   349→   349→    };
+   350→   350→    const s = map[status] || { label: status, variant: "outline" as const };
+   351→   351→    return <Badge variant={s.variant} className={s.className}>{s.label}</Badge>;
+   352→   352→  };
+   353→   353→
+   354→   354→  const getDailyClickData = () => {
+   355→   355→    if (!analytics?.recentClicks.length) return [];
+   356→   356→    const dayMap: Record<string, number> = {};
+   357→   357→    const now = new Date();
+   358→   358→    for (let i = 6; i >= 0; i--) {
+   359→   359→      const d = new Date(now);
+   360→   360→      d.setDate(d.getDate() - i);
+   361→   361→      const key = d.toISOString().slice(0, 10);
+   362→   362→      dayMap[key] = 0;
+   363→   363→    }
+   364→   364→    analytics.recentClicks.forEach((click) => {
+   365→   365→      const key = new Date(click.createdAt).toISOString().slice(0, 10);
+   366→   366→      if (key in dayMap) dayMap[key]++;
+   367→   367→    });
+   368→   368→    return Object.entries(dayMap).map(([date, count]) => ({
+   369→   369→      date: new Date(date).toLocaleDateString("id-ID", { weekday: "short", day: "numeric" }),
+   370→   370→      count,
+   371→   371→    }));
+   372→   372→  };
+   373→   373→
+   374→   374→  const dailyData = getDailyClickData();
+   375→   375→  const maxClicks = Math.max(...dailyData.map(d => d.count), 1);
+   376→   376→
+   377→   377→  return (
+   378→   378→    <div className="min-h-screen bg-gradient-to-b from-gray-50/80 to-background">
+   379→   379→      {/* Gradient Header Bar */}
+   380→   380→      <div className="sticky top-16 z-40 bg-gradient-to-r from-vesta-emerald via-emerald-600 to-teal-600 shadow-lg shadow-emerald-900/10">
+   381→   381→        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-4 flex items-center justify-between">
+   382→   382→          <div className="flex items-center gap-3">
+   383→   383→            <Button
+   384→   384→              variant="ghost"
+   385→   385→              size="icon"
+   386→   386→              onClick={onBack}
+   387→   387→              className="text-white/80 hover:text-white hover:bg-white/15"
+   388→   388→            >
+   389→   389→              <ArrowLeft className="h-5 w-5" />
+   390→   390→            </Button>
+   391→   391→            <div className="flex items-center gap-3">
+   392→   392→              <div className="h-9 w-9 rounded-full bg-white/20 backdrop-blur-sm flex items-center justify-center ring-2 ring-white/30">
+   393→   393→                <User className="h-4.5 w-4.5 text-white" />
+   394→   394→              </div>
+   395→   395→              <div>
+   396→   396→                <h1 className="text-base sm:text-lg font-bold text-white">Dashboard Supplier</h1>
+   397→   397→                <p className="text-[11px] sm:text-xs text-white/70">{supplierName}</p>
+   398→   398→              </div>
+   399→   399→            </div>
+   400→   400→          </div>
+   401→   401→          <Button
+   402→   402→            variant="ghost"
+   403→   403→            size="sm"
+   404→   404→            onClick={onLogout}
+   405→   405→            className="text-white/70 hover:text-white hover:bg-white/15 gap-1.5"
+   406→   406→          >
+   407→   407→            <LogOut className="h-4 w-4" />
+   408→   408→            <span className="hidden sm:inline text-sm">Keluar</span>
+   409→   409→          </Button>
+   410→   410→        </div>
+   411→   411→      </div>
+   412→   412→
+   413→   413→      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-6">
+   414→   414→        {loading ? (
+   415→   415→          <div className="space-y-4">
+   416→   416→            <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+   417→   417→              {Array.from({ length: 4 }).map((_, i) => (
+   418→   418→                <Skeleton key={i} className="h-28 w-full rounded-xl" />
+   419→   419→              ))}
+   420→   420→            </div>
+   421→   421→            <Skeleton className="h-72 w-full rounded-xl" />
+   422→   422→          </div>
+   423→   423→        ) : (
+   424→   424→          <Tabs value={activeTab} onValueChange={setActiveTab}>
+   425→   425→            <TabsList className="mb-6 bg-white/80 backdrop-blur-sm border border-vesta-sage/60 p-1 h-auto gap-1 shadow-sm">
+   426→   426→              <TabsTrigger value="overview" className="text-xs sm:text-sm data-[state=active]:bg-vesta-emerald data-[state=active]:text-white data-[state=active]:shadow-sm rounded-md px-3 sm:px-4 py-2 transition-all">
+   427→   427→                <BarChart3 className="h-4 w-4 mr-1.5" />
+   428→   428→                <span className="hidden xs:inline">Ringkasan</span>
+   429→   429→              </TabsTrigger>
+   430→   430→              <TabsTrigger value="products" className="text-xs sm:text-sm data-[state=active]:bg-vesta-emerald data-[state=active]:text-white data-[state=active]:shadow-sm rounded-md px-3 sm:px-4 py-2 transition-all">
+   431→   431→                <Package className="h-4 w-4 mr-1.5" />
+   432→   432→                <span className="hidden xs:inline">Produk</span>
+   433→   433→              </TabsTrigger>
+   434→   434→              <TabsTrigger value="ads" className="text-xs sm:text-sm data-[state=active]:bg-vesta-emerald data-[state=active]:text-white data-[state=active]:shadow-sm rounded-md px-3 sm:px-4 py-2 transition-all">
+   435→   435→                <Sparkles className="h-4 w-4 mr-1.5" />
+   436→   436→                <span className="hidden xs:inline">Iklan Sorot</span>
+   437→   437→              </TabsTrigger>
+   438→   438→              <TabsTrigger value="analytics" className="text-xs sm:text-sm data-[state=active]:bg-vesta-emerald data-[state=active]:text-white data-[state=active]:shadow-sm rounded-md px-3 sm:px-4 py-2 transition-all">
+   439→   439→                <TrendingUp className="h-4 w-4 mr-1.5" />
+   440→   440→                <span className="hidden xs:inline">Analitik</span>
+   441→   441→              </TabsTrigger>
+   442→   442→            </TabsList>
+   443→   443→
+   444→   444→            <AnimatePresence mode="wait">
+   445→   445→              {/* Overview */}
+   446→   446→              {activeTab === "overview" && (
+   447→   447→                <motion.div key="overview" variants={tabVariants} initial="hidden" animate="visible" exit="exit">
+   448→   448→                  <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+   449→   449→                    {[
+   450→   450→                      { label: "Total Produk", value: analytics?.stats.totalProducts || 0, icon: Package, color: "text-vesta-emerald bg-vesta-emerald/10", ring: "ring-vesta-emerald/20" },
+   451→   451→                      { label: "Total Tampilan", value: analytics?.stats.totalProductViews || 0, icon: Eye, color: "text-sky-600 bg-sky-50", ring: "ring-sky-500/20" },
+   452→   452→                      { label: "Klik WhatsApp", value: analytics?.stats.waClicks || 0, icon: MessageCircle, color: "text-green-600 bg-green-50", ring: "ring-green-500/20" },
+   453→   453→                      { label: "Klik Telepon", value: analytics?.stats.phoneClicks || 0, icon: Phone, color: "text-amber-600 bg-amber-50", ring: "ring-amber-500/20" },
+   454→   454→                    ].map((stat, idx) => (
+   455→   455→                      <motion.div
+   456→   456→                        key={stat.label}
+   457→   457→                        initial={{ opacity: 0, y: 16 }}
+   458→   458→                        animate={{ opacity: 1, y: 0 }}
+   459→   459→                        transition={{ duration: 0.35, delay: idx * 0.08, ease: "easeOut" }}
+   460→   460→                      >
+   461→   461→                        <Card className="border-0 shadow-sm hover:shadow-md transition-shadow duration-200">
+   462→   462→                          <CardContent className="p-4 sm:p-5">
+   463→   463→                            <div className="flex items-center gap-3">
+   464→   464→                              <div className={`flex h-11 w-11 items-center justify-center rounded-xl ${stat.color} ring-4 ${stat.ring} shrink-0`}>
+   465→   465→                                <stat.icon className="h-5 w-5" />
+   466→   466→                              </div>
+   467→   467→                              <div className="min-w-0">
+   468→   468→                                <p className="text-2xl font-bold text-foreground leading-tight">{stat.value.toLocaleString("id-ID")}</p>
+   469→   469→                                <p className="text-[11px] sm:text-xs text-muted-foreground mt-0.5 truncate">{stat.label}</p>
+   470→   470→                              </div>
+   471→   471→                            </div>
+   472→   472→                          </CardContent>
+   473→   473→                        </Card>
+   474→   474→                      </motion.div>
+   475→   475→                    ))}
+   476→   476→                  </div>
+   477→   477→
+   478→   478→                  {/* Recent Activity */}
+   479→   479→                  <Card className="border-0 shadow-sm">
+   480→   480→                    <CardHeader className="pb-2">
+   481→   481→                      <CardTitle className="text-sm font-semibold flex items-center gap-2">
+   482→   482→                        <Clock className="h-4 w-4 text-muted-foreground" />
+   483→   483→                        Aktivitas Terkini
+   484→   484→                      </CardTitle>
+   485→   485→                    </CardHeader>
+   486→   486→                    <CardContent>
+   487→   487→                      {analytics?.recentClicks.length === 0 ? (
+   488→   488→                        <div className="flex flex-col items-center justify-center py-10 text-center">
+   489→   489→                          <Inbox className="h-10 w-10 text-muted-foreground/20 mb-3" />
+   490→   490→                          <p className="text-sm text-muted-foreground">Belum ada aktivitas</p>
+   491→   491→                          <p className="text-xs text-muted-foreground/60 mt-1">Aktivitas akan muncul ketika pembeli melihat produk Anda</p>
+   492→   492→                        </div>
+   493→   493→                      ) : (
+   494→   494→                        <div className="space-y-1 max-h-80 overflow-y-auto scrollbar-thin">
+   495→   495→                          {analytics?.recentClicks.slice(0, 5).map((click, idx) => {
+   496→   496→                            const ct = CLICK_TYPE_LABELS[click.clickType] || CLICK_TYPE_LABELS.product_view;
+   497→   497→                            return (
+   498→   498→                              <motion.div
+   499→   499→                                key={click.id}
+   500→   500→                                initial={{ opacity: 0, x: -8 }}
+   501→   501→                                animate={{ opacity: 1, x: 0 }}
+   502→   502→                                transition={{ duration: 0.25, delay: idx * 0.05 }}
+   503→   503→                                className="flex items-center gap-3 py-2.5 px-3 rounded-lg hover:bg-muted/60 transition-colors group"
+   504→   504→                              >
+   505→   505→                                <div className={`flex h-8 w-8 items-center justify-center rounded-lg ${ct.color} shrink-0`}>
+   506→   506→                                  {ct.icon}
+   507→   507→                                </div>
+   508→   508→                                <div className="flex-1 min-w-0">
+   509→   509→                                  <p className="text-sm font-medium truncate group-hover:text-vesta-emerald transition-colors">{click.productName}</p>
+   510→   510→                                  <p className="text-[11px] text-muted-foreground">{ct.label}</p>
+   511→   511→                                </div>
+   512→   512→                                <p className="text-[10px] text-muted-foreground/70 shrink-0">{formatRelativeTime(click.createdAt)}</p>
+   513→   513→                              </motion.div>
+   514→   514→                            );
+   515→   515→                          })}
+   516→   516→                        </div>
+   517→   517→                      )}
+   518→   518→                    </CardContent>
+   519→   519→                  </Card>
+   520→   520→                </motion.div>
+   521→   521→              )}
+   522→   522→
+   523→   523→              {/* Products */}
+   524→   524→              {activeTab === "products" && (
+   525→   525→                <motion.div key="products" variants={tabVariants} initial="hidden" animate="visible" exit="exit">
+   526→   526→                  <div className="flex items-center justify-between mb-4">
+   527→   527→                    <h3 className="text-base font-semibold">Produk Saya <span className="text-muted-foreground font-normal">({products.length})</span></h3>
+   528→   528→                    <Button size="sm" className="bg-vesta-emerald hover:bg-vesta-emerald-dark text-white shadow-sm"
+   529→   529→                      onClick={openAddProduct}>
+   530→   530→                      <Plus className="h-4 w-4 mr-1.5" /> Tambah Produk
+   531→   531→                    </Button>
+   532→   532→                  </div>
+   533→   533→
+   534→   534→                  {products.length === 0 ? (
+   535→   535→                    <Card className="border-0 shadow-sm">
+   536→   536→                      <div className="flex flex-col items-center justify-center py-16 text-center">
+   537→   537→                        <div className="h-16 w-16 rounded-2xl bg-vesta-emerald/10 flex items-center justify-center mb-4">
+   538→   538→                          <Package className="h-8 w-8 text-vesta-emerald/40" />
+   539→   539→                        </div>
+   540→   540→                        <p className="font-medium text-muted-foreground">Belum ada produk</p>
+   541→   541→                        <p className="text-sm text-muted-foreground/60 mt-1 max-w-xs">Tambahkan produk pertama Anda untuk mulai mendapatkan order</p>
+   542→   542→                        <Button size="sm" className="mt-4 bg-vesta-emerald hover:bg-vesta-emerald-dark text-white shadow-sm"
+   543→   543→                          onClick={openAddProduct}>
+   544→   544→                          <Plus className="h-4 w-4 mr-1.5" /> Tambah Produk
+   545→   545→                        </Button>
+   546→   546→                      </div>
+   547→   547→                    </Card>
+   548→   548→                  ) : (
+   549→   549→                    <div className="space-y-3">
+   550→   550→                      {products.map((product, idx) => {
+   551→   551→                        const gradient = CATEGORY_GRADIENTS[product.category.name] || "from-gray-100 to-gray-50";
+   552→   552→                        const borderCol = CATEGORY_BORDER_COLORS[product.category.name] || "border-l-gray-300";
+   553→   553→                        return (
+   554→   554→                          <motion.div
+   555→   555→                            key={product.id}
+   556→   556→                            initial={{ opacity: 0, y: 10 }}
+   557→   557→                            animate={{ opacity: 1, y: 0 }}
+   558→   558→                            transition={{ duration: 0.3, delay: idx * 0.04 }}
+   559→   559→                          >
+   560→   560→                            <Card className={`hover:shadow-md transition-all duration-200 border-l-4 ${borderCol} border-t-0 border-r-0 border-b-0 group`}>
+   561→   561→                              <CardContent className="p-4 flex gap-4 items-center">
+   562→   562→                                {/* Image Placeholder */}
+   563→   563→                                <div className={`h-14 w-14 sm:h-16 sm:w-16 rounded-xl bg-gradient-to-br ${gradient} flex items-center justify-center shrink-0 shadow-sm`}>
+   564→   564→                                  <span className="text-xl sm:text-2xl font-bold text-foreground/20">
+   565→   565→                                    {product.name.charAt(0)}
+   566→   566→                                  </span>
+   567→   567→                                </div>
+   568→   568→
+   569→   569→                                {/* Product Info */}
+   570→   570→                                <div className="flex-1 min-w-0">
+   571→   571→                                  <h4 className="text-sm font-semibold truncate group-hover:text-vesta-emerald transition-colors">{product.name}</h4>
+   572→   572→                                  <div className="flex flex-wrap items-center gap-1.5 mt-1.5">
+   573→   573→                                    <Badge variant="outline" className="text-[10px] h-5 font-medium">{product.category.name}</Badge>
+   574→   574→                                    {product.isHalal && <Badge variant="outline" className="text-[10px] h-5 border-emerald-300 text-emerald-700">Halal</Badge>}
+   575→   575→                                    {product.isBpom && <Badge variant="outline" className="text-[10px] h-5 border-sky-300 text-sky-700">BPOM</Badge>}
+   576→   576→                                  </div>
+   577→   577→                                  <div className="flex flex-wrap items-center gap-x-4 gap-y-1 mt-1.5 text-[11px] text-muted-foreground">
+   578→   578→                                    {product.city && <span className="flex items-center gap-1"><span className="inline-block h-1.5 w-1.5 rounded-full bg-muted-foreground/40" />{product.city}</span>}
+   579→   579→                                    {product.moq && <span>MOQ: {product.moq}{product.unit ? ` ${product.unit}` : ""}</span>}
+   580→   580→                                  </div>
+   581→   581→                                </div>
+   582→   582→
+   583→   583→                                {/* Price & Views */}
+   584→   584→                                <div className="text-right shrink-0 hidden sm:block">
+   585→   585→                                  <p className="text-sm font-bold text-vesta-emerald">{formatPrice(product.price)}</p>
+   586→   586→                                  <div className="flex items-center gap-1 justify-end mt-1 text-[11px] text-muted-foreground">
+   587→   587→                                    <Eye className="h-3 w-3" />
+   588→   588→                                    <span>{product.views}x dilihat</span>
+   589→   589→                                  </div>
+   590→   590→                                </div>
+   591→   591→
+   592→   592→                                {/* Action Buttons */}
+   593→   593→                                <div className="flex items-center gap-1 shrink-0 ml-1">
+   594→   594→                                  <Button
+   595→   595→                                    variant="ghost"
+   596→   596→                                    size="icon"
+   597→   597→                                    className="h-8 w-8 text-muted-foreground hover:text-vesta-emerald hover:bg-vesta-emerald/10"
+   598→   598→                                    onClick={() => openEditProduct(product)}
+   599→   599→                                  >
+   600→   600→                                    <Pencil className="h-3.5 w-3.5" />
+   601→   601→                                  </Button>
+   602→   602→                                  <Button
+   603→   603→                                    variant="ghost"
+   604→   604→                                    size="icon"
+   605→   605→                                    className="h-8 w-8 text-muted-foreground hover:text-red-600 hover:bg-red-50"
+   606→   606→                                    onClick={() => openDeleteConfirm(product)}
+   607→   607→                                  >
+   608→   608→                                    <Trash2 className="h-3.5 w-3.5" />
+   609→   609→                                  </Button>
+   610→   610→                                </div>
+   611→   611→                              </CardContent>
+   612→   612→                            </Card>
+   613→   613→                          </motion.div>
+   614→   614→                        );
+   615→   615→                      })}
+   616→   616→                    </div>
+   617→   617→                  )}
+   618→   618→                </motion.div>
+   619→   619→              )}
+   620→   620→
+   621→   621→              {/* Iklan Sorot */}
+   622→   622→              {activeTab === "ads" && (
+   623→   623→                <motion.div key="ads" variants={tabVariants} initial="hidden" animate="visible" exit="exit">
+   624→   624→                  {/* Submit Form */}
+   625→   625→                  <Card className="mb-6 border-0 shadow-sm bg-gradient-to-r from-amber-50/80 to-orange-50/60 ring-1 ring-amber-200/50">
+   626→   626→                    <CardHeader className="pb-3">
+   627→   627→                      <CardTitle className="text-base flex items-center gap-2">
+   628→   628→                        <div className="h-8 w-8 rounded-lg bg-vesta-amber/15 flex items-center justify-center">
+   629→   629→                          <Sparkles className="h-4.5 w-4.5 text-vesta-amber-dark" />
+   630→   630→                        </div>
+   631→   631→                        Ajukan Iklan Sorot
+   632→   632→                      </CardTitle>
+   633→   633→                    </CardHeader>
+   634→   634→                    <CardContent>
+   635→   635→                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+   636→   636→                        <div className="sm:col-span-1">
+   637→   637→                          <label className="text-sm font-medium mb-1.5 block">Pilih Produk</label>
+   638→   638→                          <Select value={selectedProduct} onValueChange={setSelectedProduct}>
+   639→   639→                            <SelectTrigger>
+   640→   640→                              <SelectValue placeholder="Pilih produk..." />
+   641→   641→                            </SelectTrigger>
+   642→   642→                            <SelectContent>
+   643→   643→                              {products.filter(p => !ads.some(a => a.productId === p.id && a.status !== 'rejected')).map((p) => (
+   644→   644→                                <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>
+   645→   645→                              ))}
+   646→   646→                            </SelectContent>
+   647→   647→                          </Select>
+   648→   648→                        </div>
+   649→   649→                        <div className="flex flex-col justify-end">
+   650→   650→                          <div className="p-4 rounded-xl bg-white border border-amber-100 text-center shadow-sm">
+   651→   651→                            <p className="text-[10px] text-muted-foreground uppercase tracking-wider mb-1">Biaya per hari</p>
+   652→   652→                            <p className="text-xl font-bold text-vesta-emerald">Rp15.000</p>
+   653→   653→                            <p className="text-[10px] text-muted-foreground mt-0.5">Maks 5 produk</p>
+   654→   654→                          </div>
+   655→   655→                        </div>
+   656→   656→                        <div className="flex flex-col justify-end gap-2">
+   657→   657→                          {/* Dummy QR Code */}
+   658→   658→                          <div className="h-16 rounded-xl bg-white flex items-center justify-center text-xs text-muted-foreground border border-amber-100 shadow-sm">
+   659→   659→                            <div className="text-center">
+   660→   660→                              <svg className="h-6 w-6 mx-auto mb-0.5 text-gray-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="3" height="3"/><rect x="18" y="14" width="3" height="3"/><rect x="14" y="18" width="3" height="3"/><rect x="18" y="18" width="3" height="3"/></svg>
+   661→   661→                              QR Code Pembayaran
+   662→   662→                            </div>
+   663→   663→                          </div>
+   664→   664→                          <Button
+   665→   665→                            className="bg-vesta-emerald hover:bg-vesta-emerald-dark text-white shadow-sm"
+   666→   666→                            onClick={handleAdSubmit}
+   667→   667→                            disabled={!selectedProduct || submittingAd}
+   668→   668→                          >
+   669→   669→                            {submittingAd ? "Mengajukan..." : "Ajukan Iklan"}
+   670→   670→                          </Button>
+   671→   671→                        </div>
+   672→   672→                      </div>
+   673→   673→                    </CardContent>
+   674→   674→                  </Card>
+   675→   675→
+   676→   676→                  {/* Ads List */}
+   677→   677→                  <h3 className="text-base font-semibold mb-3">Riwayat Iklan Sorot</h3>
+   678→   678→                  {ads.length === 0 ? (
+   679→   679→                    <Card className="border-0 shadow-sm">
+   680→   680→                      <div className="flex flex-col items-center justify-center py-14 text-center">
+   681→   681→                        <div className="h-16 w-16 rounded-2xl bg-vesta-amber/10 flex items-center justify-center mb-4">
+   682→   682→                          <Sparkles className="h-8 w-8 text-vesta-amber/30" />
+   683→   683→                        </div>
+   684→   684→                        <p className="font-medium text-muted-foreground">Belum ada iklan sorot</p>
+   685→   685→                        <p className="text-sm text-muted-foreground/60 mt-1">Ajukan iklan sorot untuk menampilkan produk Anda di halaman utama</p>
+   686→   686→                      </div>
+   687→   687→                    </Card>
+   688→   688→                  ) : (
+   689→   689→                    <div className="space-y-3">
+   690→   690→                      {ads.map((ad, idx) => {
+   691→   691→                        const statusConfig: Record<string, { dotColor: string; lineColor: string; bgColor: string }> = {
+   692→   692→                          pending: { dotColor: "bg-amber-400", lineColor: "bg-amber-200", bgColor: "from-amber-50/50" },
+   693→   693→                          active: { dotColor: "bg-emerald-400", lineColor: "bg-emerald-200", bgColor: "from-emerald-50/50" },
+   694→   694→                          rejected: { dotColor: "bg-red-400", lineColor: "bg-red-200", bgColor: "from-red-50/50" },
+   695→   695→                        };
+   696→   696→                        const cfg = statusConfig[ad.status] || statusConfig.pending;
+   697→   697→
+   698→   698→                        return (
+   699→   699→                          <motion.div
+   700→   700→                            key={ad.id}
+   701→   701→                            initial={{ opacity: 0, y: 8 }}
+   702→   702→                            animate={{ opacity: 1, y: 0 }}
+   703→   703→                            transition={{ duration: 0.25, delay: idx * 0.05 }}
+   704→   704→                          >
+   705→   705→                            <Card className={`border-0 shadow-sm hover:shadow-md transition-all duration-200 bg-gradient-to-r ${cfg.bgColor} to-transparent`}>
+   706→   706→                              <CardContent className="p-4 flex items-center gap-4">
+   707→   707→                                {/* Status Timeline Indicator */}
+   708→   708→                                <div className="flex flex-col items-center gap-0 shrink-0">
+   709→   709→                                  <div className={`h-3 w-3 rounded-full ${cfg.dotColor} ring-4 ring-white`} />
+   710→   710→                                  <div className={`w-0.5 h-8 ${cfg.lineColor}`} />
+   711→   711→                                </div>
+   712→   712→
+   713→   713→                                {/* Content */}
+   714→   714→                                <div className="flex-1 min-w-0">
+   715→   715→                                  <h4 className="text-sm font-semibold truncate">{ad.product.name}</h4>
+   716→   716→                                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mt-1 text-[11px] text-muted-foreground">
+   717→   717→                                    <span>Diajukan: {formatDate(ad.createdAt)}</span>
+   718→   718→                                    {ad.expiresAt && ad.status === "active" && (
+   719→   719→                                      <span className="text-emerald-600 flex items-center gap-1">
+   720→   720→                                        <Clock className="h-3 w-3" /> Sampai: {formatDate(ad.expiresAt)}
+   721→   721→                                      </span>
+   722→   722→                                    )}
+   723→   723→                                  </div>
+   724→   724→                                </div>
+   725→   725→
+   726→   726→                                {statusBadge(ad.status)}
+   727→   727→                              </CardContent>
+   728→   728→                            </Card>
+   729→   729→                          </motion.div>
+   730→   730→                        );
+   731→   731→                      })}
+   732→   732→                    </div>
+   733→   733→                  )}
+   734→   734→                </motion.div>
+   735→   735→              )}
+   736→   736→
+   737→   737→              {/* Analytics */}
+   738→   738→              {activeTab === "analytics" && (
+   739→   739→                <motion.div key="analytics" variants={tabVariants} initial="hidden" animate="visible" exit="exit">
+   740→   740→                  {/* Visual Stat Cards */}
+   741→   741→                  <div className="grid grid-cols-3 gap-3 sm:gap-4 mb-6">
+   742→   742→                    {[
+   743→   743→                      { label: "Klik WhatsApp", value: analytics?.stats.waClicks || 0, icon: MessageCircle, color: "text-green-600", bg: "bg-green-50", ring: "ring-green-500/20" },
+   744→   744→                      { label: "Klik Telepon", value: analytics?.stats.phoneClicks || 0, icon: Phone, color: "text-sky-600", bg: "bg-sky-50", ring: "ring-sky-500/20" },
+   745→   745→                      { label: "Klik Website", value: analytics?.stats.websiteClicks || 0, icon: Globe, color: "text-violet-600", bg: "bg-violet-50", ring: "ring-violet-500/20" },
+   746→   746→                    ].map((stat, idx) => (
+   747→   747→                      <motion.div
+   748→   748→                        key={stat.label}
+   749→   749→                        initial={{ opacity: 0, scale: 0.95 }}
+   750→   750→                        animate={{ opacity: 1, scale: 1 }}
+   751→   751→                        transition={{ duration: 0.3, delay: idx * 0.08 }}
+   752→   752→                      >
+   753→   753→                        <Card className="border-0 shadow-sm text-center">
+   754→   754→                          <CardContent className="p-4 sm:p-5">
+   755→   755→                            <div className={`flex h-10 w-10 sm:h-12 sm:w-12 items-center justify-center rounded-xl ${stat.bg} ring-4 ${stat.ring} mx-auto mb-2`}>
+   756→   756→                              <stat.icon className={`h-5 w-5 sm:h-6 sm:w-6 ${stat.color}`} />
+   757→   757→                            </div>
+   758→   758→                            <p className="text-2xl sm:text-3xl font-bold text-foreground">{stat.value.toLocaleString("id-ID")}</p>
+   759→   759→                            <p className="text-[11px] text-muted-foreground mt-0.5">{stat.label}</p>
+   760→   760→                          </CardContent>
+   761→   761→                        </Card>
+   762→   762→                      </motion.div>
+   763→   763→                    ))}
+   764→   764→                  </div>
+   765→   765→
+   766→   766→                  {/* Klik per Hari - CSS Bar Chart */}
+   767→   767→                  {dailyData.length > 0 && (
+   768→   768→                    <Card className="border-0 shadow-sm mb-6">
+   769→   769→                      <CardHeader className="pb-3">
+   770→   770→                        <CardTitle className="text-sm font-semibold flex items-center gap-2">
+   771→   771→                          <BarChart3 className="h-4 w-4 text-muted-foreground" />
+   772→   772→                          Klik per Hari (7 Hari Terakhir)
+   773→   773→                        </CardTitle>
+   774→   774→                      </CardHeader>
+   775→   775→                      <CardContent>
+   776→   776→                        <div className="flex items-end justify-between gap-2 sm:gap-3 h-36 sm:h-44">
+   777→   777→                          {dailyData.map((day, idx) => (
+   778→   778→                            <motion.div
+   779→   779→                              key={day.date}
+   780→   780→                              className="flex-1 flex flex-col items-center gap-2"
+   781→   781→                              initial={{ opacity: 0, y: 12 }}
+   782→   782→                              animate={{ opacity: 1, y: 0 }}
+   783→   783→                              transition={{ duration: 0.35, delay: idx * 0.06 }}
+   784→   784→                            >
+   785→   785→                              <span className="text-xs font-semibold text-foreground">{day.count}</span>
+   786→   786→                              <div className="w-full max-w-[40px] rounded-t-lg bg-gradient-to-t from-vesta-emerald to-emerald-400 relative overflow-hidden" style={{ height: `${Math.max((day.count / maxClicks) * 100, 4)}%` }}>
+   787→   787→                                <div className="absolute inset-0 bg-gradient-to-r from-white/20 to-transparent" />
+   788→   788→                              </div>
+   789→   789→                              <span className="text-[10px] sm:text-xs text-muted-foreground text-center leading-tight">{day.date}</span>
+   790→   790→                            </motion.div>
+   791→   791→                          ))}
+   792→   792→                        </div>
+   793→   793→                      </CardContent>
+   794→   794→                    </Card>
+   795→   795→                  )}
+   796→   796→
+   797→   797→                  {/* All Activities */}
+   798→   798→                  <Card className="border-0 shadow-sm">
+   799→   799→                    <CardHeader className="pb-3">
+   800→   800→                      <CardTitle className="text-sm font-semibold">
+   801→   801→                        Semua Aktivitas <span className="text-muted-foreground font-normal">({analytics?.recentClicks.length || 0})</span>
+   802→   802→                      </CardTitle>
+   803→   803→                    </CardHeader>
+   804→   804→                    <CardContent>
+   805→   805→                      <div className="space-y-1 max-h-96 overflow-y-auto scrollbar-thin">
+   806→   806→                        {analytics?.recentClicks.map((click) => {
+   807→   807→                          const ct = CLICK_TYPE_LABELS[click.clickType] || CLICK_TYPE_LABELS.product_view;
+   808→   808→                          return (
+   809→   809→                            <div key={click.id} className="flex items-center gap-3 py-2.5 px-3 rounded-lg hover:bg-muted/60 transition-colors border-b border-border/30 last:border-0">
+   810→   810→                              <div className={`flex h-8 w-8 items-center justify-center rounded-lg ${ct.color} shrink-0`}>
+   811→   811→                                {ct.icon}
+   812→   812→                              </div>
+   813→   813→                              <div className="flex-1 min-w-0">
+   814→   814→                                <p className="text-sm font-medium truncate">{click.productName}</p>
+   815→   815→                                <p className="text-[11px] text-muted-foreground">{ct.label}</p>
+   816→   816→                              </div>
+   817→   817→                              <p className="text-[10px] text-muted-foreground/60 shrink-0">{formatRelativeTime(click.createdAt)}</p>
+   818→   818→                            </div>
+   819→   819→                          );
+   820→   820→                        })}
+   821→   821→                      </div>
+   822→   822→                    </CardContent>
+   823→   823→                  </Card>
+   824→   824→                </motion.div>
+   825→   825→              )}
+   826→   826→            </AnimatePresence>
+   827→   827→          </Tabs>
+   828→   828→        )}
+   829→   829→      </div>
+   830→   830→
+   831→   831→      {/* ===== Product Form Dialog (Add / Edit) ===== */}
+   832→   832→      <Dialog open={productDialogOpen} onOpenChange={(open) => {
+   833→   833→        if (!open) { setProductFormErrors({}); }
+   834→   834→        setProductDialogOpen(open);
+   835→   835→      }}>
+   836→   836→        <DialogContent className="sm:max-w-lg max-h-[90vh] overflow-y-auto">
+   837→   837→          <DialogHeader>
+   838→   838→            <DialogTitle>{editingProduct ? "Edit Produk" : "Tambah Produk Baru"}</DialogTitle>
+   839→   839→            <DialogDescription>
+   840→   840→              {editingProduct ? "Ubah informasi produk Anda di bawah ini." : "Isi detail produk yang ingin Anda tambahkan."}
+   841→   841→            </DialogDescription>
+   842→   842→          </DialogHeader>
+   843→   843→
+   844→   844→          <div className="space-y-4 py-2">
+   845→   845→            {/* Name */}
+   846→   846→            <div className="space-y-2">
+   847→   847→              <Label htmlFor="pf-name">Nama Produk <span className="text-destructive">*</span></Label>
+   848→   848→              <Input
+   849→   849→                id="pf-name"
+   850→   850→                placeholder="contoh: Tepung Terigu Protein Tinggi"
+   851→   851→                value={productForm.name}
+   852→   852→                onChange={(e) => setProductForm((p) => ({ ...p, name: e.target.value }))}
+   853→   853→                className={productFormErrors.name ? "border-destructive" : ""}
+   854→   854→              />
+   855→   855→              {productFormErrors.name && <p className="text-xs text-destructive">{productFormErrors.name}</p>}
+   856→   856→            </div>
+   857→   857→
+   858→   858→            {/* Description */}
+   859→   859→            <div className="space-y-2">
+   860→   860→              <Label htmlFor="pf-desc">Deskripsi</Label>
+   861→   861→              <Textarea
+   862→   862→                id="pf-desc"
+   863→   863→                placeholder="Jelaskan spesifikasi, kualitas, dan keunggulan produk..."
+   864→   864→                value={productForm.description}
+   865→   865→                onChange={(e) => setProductForm((p) => ({ ...p, description: e.target.value }))}
+   866→   866→                rows={3}
+   867→   867→                className="resize-none"
+   868→   868→              />
+   869→   869→            </div>
+   870→   870→
+   871→   871→            {/* Category + City */}
+   872→   872→            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+   873→   873→              <div className="space-y-2">
+   874→   874→                <Label>Kategori <span className="text-destructive">*</span></Label>
+   875→   875→                <Select value={productForm.categoryId} onValueChange={(v) => setProductForm((p) => ({ ...p, categoryId: v }))}>
+   876→   876→                  <SelectTrigger className={productFormErrors.categoryId ? "border-destructive" : ""}>
+   877→   877→                    <SelectValue placeholder="Pilih kategori" />
+   878→   878→                  </SelectTrigger>
+   879→   879→                  <SelectContent className="max-h-60">
+   880→   880→                    {categories.map((cat) => (
+   881→   881→                      <SelectItem key={cat.id} value={cat.id}>{cat.name}</SelectItem>
+   882→   882→                    ))}
+   883→   883→                  </SelectContent>
+   884→   884→                </Select>
+   885→   885→                {productFormErrors.categoryId && <p className="text-xs text-destructive">{productFormErrors.categoryId}</p>}
+   886→   886→              </div>
+   887→   887→              <div className="space-y-2">
+   888→   888→                <Label>Kota</Label>
+   889→   889→                <Select value={productForm.city} onValueChange={(v) => setProductForm((p) => ({ ...p, city: v }))}>
+   890→   890→                  <SelectTrigger>
+   891→   891→                    <SelectValue placeholder="Pilih kota" />
+   892→   892→                  </SelectTrigger>
+   893→   893→                  <SelectContent>
+   894→   894→                    {CITIES.map((c) => (
+   895→   895→                      <SelectItem key={c} value={c}>{c}</SelectItem>
+   896→   896→                    ))}
+   897→   897→                  </SelectContent>
+   898→   898→                </Select>
+   899→   899→              </div>
+   900→   900→            </div>
+   901→   901→
+   902→   902→            {/* Price + Unit + MOQ */}
+   903→   903→            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+   904→   904→              <div className="space-y-2">
+   905→   905→                <Label htmlFor="pf-price">Harga (Rp)</Label>
+   906→   906→                <Input
+   907→   907→                  id="pf-price"
+   908→   908→                  type="number"
+   909→   909→                  placeholder="0"
+   910→   910→                  value={productForm.price}
+   911→   911→                  onChange={(e) => setProductForm((p) => ({ ...p, price: e.target.value }))}
+   912→   912→                  className={productFormErrors.price ? "border-destructive" : ""}
+   913→   913→                />
+   914→   914→                {productFormErrors.price && <p className="text-xs text-destructive">{productFormErrors.price}</p>}
+   915→   915→              </div>
+   916→   916→              <div className="space-y-2">
+   917→   917→                <Label htmlFor="pf-unit">Satuan</Label>
+   918→   918→                <Input
+   919→   919→                  id="pf-unit"
+   920→   920→                  placeholder="kg, liter, pack..."
+   921→   921→                  value={productForm.unit}
+   922→   922→                  onChange={(e) => setProductForm((p) => ({ ...p, unit: e.target.value }))}
+   923→   923→                />
+   924→   924→              </div>
+   925→   925→              <div className="space-y-2">
+   926→   926→                <Label htmlFor="pf-moq">MOQ</Label>
+   927→   927→                <Input
+   928→   928→                  id="pf-moq"
+   929→   929→                  type="number"
+   930→   930→                  placeholder="1"
+   931→   931→                  value={productForm.moq}
+   932→   932→                  onChange={(e) => setProductForm((p) => ({ ...p, moq: e.target.value }))}
+   933→   933→                  className={productFormErrors.moq ? "border-destructive" : ""}
+   934→   934→                />
+   935→   935→                {productFormErrors.moq && <p className="text-xs text-destructive">{productFormErrors.moq}</p>}
+   936→   936→              </div>
+   937→   937→            </div>
+   938→   938→
+   939→   939→            {/* WhatsApp + Phone */}
+   940→   940→            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+   941→   941→              <div className="space-y-2">
+   942→   942→                <Label htmlFor="pf-wa">WhatsApp <span className="text-destructive">*</span></Label>
+   943→   943→                <Input
+   944→   944→                  id="pf-wa"
+   945→   945→                  type="tel"
+   946→   946→                  placeholder="081234567890"
+   947→   947→                  value={productForm.whatsapp}
+   948→   948→                  onChange={(e) => setProductForm((p) => ({ ...p, whatsapp: e.target.value }))}
+   949→   949→                  className={productFormErrors.whatsapp ? "border-destructive" : ""}
+   950→   950→                />
+   951→   951→                {productFormErrors.whatsapp && <p className="text-xs text-destructive">{productFormErrors.whatsapp}</p>}
+   952→   952→              </div>
+   953→   953→              <div className="space-y-2">
+   954→   954→                <Label htmlFor="pf-phone">Telepon</Label>
+   955→   955→                <Input
+   956→   956→                  id="pf-phone"
+   957→   957→                  type="tel"
+   958→   958→                  placeholder="021 1234 5678"
+   959→   959→                  value={productForm.phone}
+   960→   960→                  onChange={(e) => setProductForm((p) => ({ ...p, phone: e.target.value }))}
+   961→   961→                />
+   962→   962→              </div>
+   963→   963→            </div>
+   964→   964→
+   965→   965→            {/* Website */}
+   966→   966→            <div className="space-y-2">
+   967→   967→              <Label htmlFor="pf-website">Website</Label>
+   968→   968→              <Input
+   969→   969→                id="pf-website"
+   970→   970→                placeholder="https://www.contoh.com"
+   971→   971→                value={productForm.website}
+   972→   972→                onChange={(e) => setProductForm((p) => ({ ...p, website: e.target.value }))}
+   973→   973→              />
+   974→   974→            </div>
+   975→   975→
+   976→   976→            {/* Image URL */}
+   977→   977→            <div className="space-y-2">
+   978→   978→              <Label htmlFor="pf-image">URL Gambar</Label>
+   979→   979→              <Input
+   980→   980→                id="pf-image"
+   981→   981→                placeholder="https://contoh.com/gambar-produk.jpg"
+   982→   982→                value={productForm.imageUrl}
+   983→   983→                onChange={(e) => setProductForm((p) => ({ ...p, imageUrl: e.target.value }))}
+   984→   984→              />
+   985→   985→            </div>
+   986→   986→
+   987→   987→            {/* Checkboxes */}
+   988→   988→            <div className="flex items-center gap-6 pt-1">
+   989→   989→              <label className="flex items-center gap-2 cursor-pointer text-sm">
+   990→   990→                <Checkbox
+   991→   991→                  checked={productForm.isHalal}
+   992→   992→                  onCheckedChange={(checked) => setProductForm((p) => ({ ...p, isHalal: !!checked }))}
+   993→   993→                  className="data-[state=checked]:bg-vesta-emerald data-[state=checked]:border-vesta-emerald"
+   994→   994→                />
+   995→   995→                Sertifikasi Halal
+   996→   996→              </label>
+   997→   997→              <label className="flex items-center gap-2 cursor-pointer text-sm">
+   998→   998→                <Checkbox
+   999→   999→                  checked={productForm.isBpom}
+  1000→  1000→                  onCheckedChange={(checked) => setProductForm((p) => ({ ...p, isBpom: !!checked }))}
+  1001→  1001→                  className="data-[state=checked]:bg-vesta-emerald data-[state=checked]:border-vesta-emerald"
+  1002→  1002→                />
+  1003→  1003→                Terdaftar BPOM
+  1004→  1004→              </label>
+  1005→  1005→            </div>
+  1006→  1006→          </div>
+  1007→  1007→
+  1008→  1008→          <DialogFooter className="gap-2 sm:gap-0">
+  1009→  1009→            <Button
+  1010→  1010→              variant="outline"
+  1011→  1011→              onClick={() => setProductDialogOpen(false)}
+  1012→  1012→              disabled={productFormSubmitting}
+  1013→  1013→            >
+  1014→  1014→              Batal
+  1015→  1015→            </Button>
+  1016→  1016→            <Button
+  1017→  1017→              className="bg-vesta-emerald hover:bg-vesta-emerald-dark text-white"
+  1018→  1018→              onClick={handleProductSubmit}
+  1019→  1019→              disabled={productFormSubmitting}
+  1020→  1020→            >
+  1021→  1021→              {productFormSubmitting ? (
+  1022→  1022→                <>
+  1023→  1023→                  <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+  1024→  1024→                  {editingProduct ? "Menyimpan..." : "Menambahkan..."}
+  1025→  1025→                </>
+  1026→  1026→              ) : (
+  1027→  1027→                editingProduct ? "Simpan Perubahan" : "Tambah Produk"
+  1028→  1028→              )}
+  1029→  1029→            </Button>
+  1030→  1030→          </DialogFooter>
+  1031→  1031→        </DialogContent>
+  1032→  1032→      </Dialog>
+  1033→  1033→
+  1034→  1034→      {/* ===== Delete Confirmation AlertDialog ===== */}
+  1035→  1035→      <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
+  1036→  1036→        <AlertDialogContent>
+  1037→  1037→          <AlertDialogHeader>
+  1038→  1038→            <AlertDialogTitle>Hapus Produk?</AlertDialogTitle>
+  1039→  1039→            <AlertDialogDescription>
+  1040→  1040→              Apakah Anda yakin ingin menghapus <strong>{deletingProduct?.name}</strong>? Produk yang dihapus tidak dapat dikembalikan.
+  1041→  1041→            </AlertDialogDescription>
+  1042→  1042→          </AlertDialogHeader>
+  1043→  1043→          <AlertDialogFooter>
+  1044→  1044→            <AlertDialogCancel disabled={isDeleting}>Batal</AlertDialogCancel>
+  1045→  1045→            <AlertDialogAction
+  1046→  1046→              onClick={handleDeleteConfirm}
+  1047→  1047→              disabled={isDeleting}
+  1048→  1048→              className="bg-destructive text-white hover:bg-destructive/90"
+  1049→  1049→            >
+  1050→  1050→              {isDeleting ? (
+  1051→  1051→                <>
+  1052→  1052→                  <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+  1053→  1053→                  Menghapus...
+  1054→  1054→                </>
+  1055→  1055→              ) : (
+  1056→  1056→                "Hapus"
+  1057→  1057→              )}
+  1058→  1058→            </AlertDialogAction>
+  1059→  1059→          </AlertDialogFooter>
+  1060→  1060→        </AlertDialogContent>
+  1061→  1061→      </AlertDialog>
+  1062→  1062→    </div>
+  1063→  1063→  );
+  1064→  1064→}

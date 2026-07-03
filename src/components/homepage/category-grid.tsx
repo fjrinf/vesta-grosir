@@ -75,7 +75,7 @@ export function CategoryGrid({ categories, onCategoryClick }: CategoryGridProps)
                 initial={{ opacity: 0, y: 16 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.3, delay: index * 0.04 }}
-                whileHover={{ scale: 1.04, y: -2 }}
+                whileHover={{ scale: 1.04 }}
               >
                 <Link
                   href="#search"
@@ -85,7 +85,7 @@ export function CategoryGrid({ categories, onCategoryClick }: CategoryGridProps)
                       onCategoryClick(category.slug);
                     }
                   }}
-                  className={`group relative flex flex-col items-center gap-2.5 p-4 sm:p-5 rounded-xl border border-gray-100 bg-white transition-all duration-300 hover:shadow-lg hover:shadow-black/5 ${isEmpty ? "opacity-50 grayscale-[20%] pointer-events-none" : ""} active:scale-[0.97] sm:active:scale-100`}
+                  className={`group relative flex flex-col items-center gap-2.5 p-4 sm:p-5 rounded-xl border border-gray-100 bg-white transition-all duration-300 hover:shadow-lg hover:shadow-black/5 hover:translate-y-[-2px] ${isEmpty ? "opacity-50 grayscale-[20%] pointer-events-none" : ""} active:scale-[0.97] sm:active:scale-100`}
                 >
                   {/* Top accent stripe — widens on hover */}
                   <div className={`absolute inset-x-0 top-0 h-[3px] rounded-t-xl transition-all duration-300 group-hover:h-[4px] group-hover:inset-x-[-2px] ${accent.accent}`} />

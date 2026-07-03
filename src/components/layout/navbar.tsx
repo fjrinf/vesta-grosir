@@ -15,7 +15,7 @@ export function Navbar() {
   const showNavLinks = !isDashboardOrRegister;
 
   useEffect(() => {
-    const handleScroll = () => setScrolled(window.scrollY > 10);
+    const handleScroll = () => setScrolled(window.scrollY > 80);
     window.addEventListener("scroll", handleScroll, { passive: true });
     return () => window.removeEventListener("scroll", handleScroll);
   }, []);
@@ -40,23 +40,23 @@ export function Navbar() {
 
   return (
     <header
-      className={`sticky top-0 z-50 w-full transition-all duration-300 ${
+      className={`sticky top-0 z-50 w-full transition-all duration-500 ease-in-out ${
         scrolled
-          ? "bg-white/95 backdrop-blur-md shadow-sm border-b border-vesta-sage"
+          ? "bg-white/95 backdrop-blur-md shadow-md border-b border-vesta-emerald/20"
           : "bg-white/80 backdrop-blur-sm"
       }`}
     >
       <nav className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8" aria-label="Main navigation">
-        <div className="flex h-16 items-center justify-between">
+        <div className={`flex items-center justify-between transition-all duration-500 ease-in-out ${scrolled ? "h-12" : "h-16"}`}>
           <a href="#" onClick={(e) => { e.preventDefault(); window.scrollTo({ top: 0, behavior: "smooth" }); }} className="flex items-center gap-2.5 shrink-0 group">
-            <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-vesta-emerald text-white font-bold text-sm transition-transform group-hover:scale-105">
+            <div className={`flex items-center justify-center rounded-lg bg-vesta-emerald text-white font-bold transition-all duration-500 ease-in-out group-hover:scale-105 ${scrolled ? "h-7 w-7 text-xs" : "h-9 w-9 text-sm"}`}>
               V
             </div>
             <div className="flex flex-col leading-tight">
-              <span className="text-lg font-bold tracking-tight text-foreground">
+              <span className={`font-bold tracking-tight text-foreground transition-all duration-500 ease-in-out ${scrolled ? "text-base" : "text-lg"}`}>
                 Vesta<span className="text-vesta-emerald">Grosir</span>
               </span>
-              <span className="text-[10px] text-muted-foreground tracking-wide uppercase hidden sm:block">
+              <span className={`text-muted-foreground tracking-wide uppercase transition-all duration-500 ease-in-out overflow-hidden hidden sm:block ${scrolled ? "opacity-0 h-0" : "opacity-100 h-auto text-[10px]"}`}>
                 {isDashboard ? (view === "supplier-dashboard" ? `Dashboard — ${supplierName}` : "Admin Dashboard") : view === "supplier-register" ? "Daftar Supplier" : "Direktori Bahan Baku F&B"}
               </span>
             </div>
@@ -65,7 +65,7 @@ export function Navbar() {
           {/* Desktop Nav */}
           <div className="hidden md:flex items-center gap-1">
             {navLinks.map((link) => (
-              <a key={link.href} href={link.href} className="px-3.5 py-2 text-sm font-medium text-muted-foreground rounded-lg transition-colors hover:text-vesta-emerald hover:bg-vesta-sage-light">
+              <a key={link.href} href={link.href} className={`px-3.5 py-2 font-medium text-muted-foreground rounded-lg transition-all duration-500 ease-in-out hover:text-vesta-emerald hover:bg-vesta-sage-light ${scrolled ? "text-xs" : "text-sm"}`}>
                 {link.label}
               </a>
             ))}
@@ -74,13 +74,13 @@ export function Navbar() {
           {/* Desktop Actions */}
           {!isDashboardOrRegister && (
             <div className="hidden md:flex items-center gap-2">
-              <Button variant="ghost" size="sm" className="text-muted-foreground hover:text-vesta-emerald" onClick={handleSupplierLogin}>
+              <Button variant="ghost" size="sm" className={`text-muted-foreground hover:text-vesta-emerald transition-all duration-500 ease-in-out ${scrolled ? "text-xs h-8 px-2.5" : "h-9"}`} onClick={handleSupplierLogin}>
                 <Store className="h-4 w-4 mr-1.5" />
-                Masuk Supplier
+                <span className="hidden lg:inline">Masuk Supplier</span>
               </Button>
-              <Button size="sm" className="bg-vesta-emerald hover:bg-vesta-emerald-dark text-white" onClick={() => setView("supplier-register")}>
+              <Button size="sm" className={`bg-vesta-emerald hover:bg-vesta-emerald-dark text-white transition-all duration-500 ease-in-out ${scrolled ? "text-xs h-8 px-3" : "h-9"}`} onClick={() => setView("supplier-register")}>
                 <User className="h-4 w-4 mr-1.5" />
-                Daftar Gratis
+                <span className="hidden lg:inline">Daftar Gratis</span>
               </Button>
             </div>
           )}

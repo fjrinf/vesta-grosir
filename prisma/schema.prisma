@@ -28,6 +28,7 @@ model User {
   products     Product[]
   highlightAds HighlightAd[]
   analytics    Analytic[]
+  inquiries    Inquiry[]
 }
 
 model Category {
@@ -70,6 +71,7 @@ model Product {
   category      Category    @relation(fields: [categoryId], references: [id])
   highlightAds  HighlightAd[]
   analytics     Analytic[]
+  inquiries     Inquiry[]
 }
 
 model HighlightAd {
@@ -87,6 +89,24 @@ model HighlightAd {
 
   supplier User    @relation(fields: [supplierId], references: [id])
   product  Product @relation(fields: [productId], references: [id])
+}
+
+model Inquiry {
+  id         String   @id @default(cuid())
+  productId  String
+  supplierId String
+  buyerName  String?
+  buyerPhone String?
+  buyerEmail String?
+  message    String
+  isRead     Boolean  @default(false)
+  repliedAt  DateTime?
+  reply      String?
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  product  Product @relation(fields: [productId], references: [id])
+  supplier User    @relation(fields: [supplierId], references: [id])
 }
 
 model Analytic {

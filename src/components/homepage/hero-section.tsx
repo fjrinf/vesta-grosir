@@ -219,7 +219,7 @@ export function HeroSection() {
                   }}
                 />
                 <Button
-                  className="h-10 sm:h-11 px-3 sm:px-6 bg-vesta-emerald hover:bg-vesta-emerald-dark text-white font-semibold rounded-xl shrink-0 transition-all hover:shadow-lg hover:shadow-vesta-emerald/20 active:scale-[0.98]"
+                  className="h-10 sm:h-11 px-3 sm:px-6 bg-vesta-emerald hover:bg-vesta-emerald-dark text-white font-semibold rounded-xl shrink-0 transition-all hover:shadow-lg hover:shadow-vesta-emerald/20 active:scale-95"
                   onClick={scrollToSearch}
                 >
                   <Search className="h-4 w-4 sm:mr-2" />
