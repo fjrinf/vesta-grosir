@@ -1,0 +1,100 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  password     String?
+  name         String?
+  role         String   @default("supplier") // admin, supplier
+  companyName  String?
+  phone        String?
+  address      String?
+  city         String?  // Jakarta, Bogor, Depok, Tangerang, Bekasi
+  website      String?
+  isVerified   Boolean  @default(false)
+  siupNib      String?  // SIUP/NIB document reference
+  imageLogoUrl String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  products     Product[]
+  highlightAds HighlightAd[]
+  analytics    Analytic[]
+}
+
+model Category {
+  id          String    @id @default(cuid())
+  name        String    @unique
+  slug        String    @unique
+  icon        String?   // Lucide icon name
+  description String?
+  sortOrder   Int       @default(0)
+  isActive    Boolean   @default(true)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  products    Product[]
+}
+
+model Product {
+  id          String   @id @default(cuid())
+  supplierId  String
+  name        String
+  slug        String
+  description String?
+  categoryId  String
+  price       Float?   // price per unit for reference
+  unit        String?   // kg, liter, pack, etc
+  moq         Int?     // minimum order quantity
+  isHalal     Boolean  @default(false)
+  isBpom      Boolean  @default(false)
+  imageUrl    String?
+  city        String?  // Jakarta, Bogor, Depok, Tangerang, Bekasi
+  website     String?
+  whatsapp    String?  // WhatsApp number
+  phone       String?  // Phone number
+  views       Int      @default(0)
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  supplier      User        @relation(fields: [supplierId], references: [id])
+  category      Category    @relation(fields: [categoryId], references: [id])
+  highlightAds  HighlightAd[]
+  analytics     Analytic[]
+}
+
+model HighlightAd {
+  id               String    @id @default(cuid())
+  supplierId       String
+  productId        String    @unique
+  paymentProofUrl  String?
+  status           String    @default("pending") // pending, active, rejected
+  expiresAt        DateTime?
+  approvedAt       DateTime?
+  rejectedAt       DateTime?
+  rejectionReason  String?
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  supplier User    @relation(fields: [supplierId], references: [id])
+  product  Product @relation(fields: [productId], references: [id])
+}
+
+model Analytic {
+  id        String   @id @default(cuid())
+  productId String?
+  supplierId String
+  clickType String   // wa, phone, website, profile_view, product_view
+  createdAt DateTime @default(now())
+
+  supplier User    @relation(fields: [supplierId], references: [id])
+  product  Product? @relation(fields: [productId], references: [id])
+}

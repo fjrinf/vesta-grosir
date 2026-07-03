@@ -1,0 +1,574 @@
+     1→"use client";
+     2→
+     3→import { useState, useEffect, useCallback, useRef } from "react";
+     4→import { Search, SlidersHorizontal, X, MapPin, Eye, Loader2, ChevronDown, FileSearch } from "lucide-react";
+     5→import { Button } from "@/components/ui/button";
+     6→import { Input } from "@/components/ui/input";
+     7→import { Badge } from "@/components/ui/badge";
+     8→import { Card, CardContent } from "@/components/ui/card";
+     9→import { Checkbox } from "@/components/ui/checkbox";
+    10→import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+    11→import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
+    12→import { Skeleton } from "@/components/ui/skeleton";
+    13→import { motion, AnimatePresence } from "framer-motion";
+    14→
+    15→const JABODETABEK_CITIES = ["Jakarta", "Bogor", "Depok", "Tangerang", "Bekasi"];
+    16→
+    17→const CATEGORY_GRADIENTS: Record<string, string> = {
+    18→  "Bahan Tepung": "from-amber-100 via-amber-50 to-orange-50",
+    19→  "Gula & Pemanis": "from-pink-100 via-rose-50 to-pink-50",
+    20→  "Minyak & Lemak": "from-yellow-100 via-yellow-50 to-amber-50",
+    21→  "Bumbu & Rempah": "from-red-100 via-red-50 to-orange-50",
+    22→  "Susu & Turunannya": "from-sky-100 via-blue-50 to-cyan-50",
+    23→  "Telur & Olahan": "from-amber-100 via-yellow-50 to-orange-50",
+    24→  "Daging & Unggas": "from-rose-100 via-pink-50 to-red-50",
+    25→  "Seafood": "from-cyan-100 via-teal-50 to-sky-50",
+    26→  "Sayuran Segar": "from-emerald-100 via-green-50 to-lime-50",
+    27→  "Buah & Olahan": "from-purple-100 via-fuchsia-50 to-pink-50",
+    28→  "Pengemas & Kemasan": "from-slate-100 via-gray-50 to-zinc-50",
+    29→  "Bahan Tambahan": "from-violet-100 via-purple-50 to-indigo-50",
+    30→};
+    31→
+    32→const SORT_LABELS: Record<string, string> = {
+    33→  newest: "Terbaru",
+    34→  price_asc: "Harga Terendah",
+    35→  price_desc: "Harga Tertinggi",
+    36→  popular: "Terpopuler",
+    37→};
+    38→
+    39→const LIMIT = 12;
+    40→
+    41→interface Category {
+    42→  id: string;
+    43→  name: string;
+    44→  slug: string;
+    45→}
+    46→
+    47→interface Product {
+    48→  id: string;
+    49→  name: string;
+    50→  slug: string;
+    51→  description: string | null;
+    52→  moq: number | null;
+    53→  price: number | null;
+    54→  unit: string | null;
+    55→  isHalal: boolean;
+    56→  isBpom: boolean;
+    57→  city: string | null;
+    58→  category: { name: string };
+    59→  supplier: { companyName: string | null; city: string | null; isVerified: boolean; phone: string | null };
+    60→  views: number;
+    61→}
+    62→
+    63→interface SearchSectionProps {
+    64→  categories: Category[];
+    65→  initialProducts: Product[];
+    66→  totalProducts: number;
+    67→  onProductClick: (slug: string) => void;
+    68→}
+    69→
+    70→export function SearchSection({ categories, initialProducts, totalProducts, onProductClick }: SearchSectionProps) {
+    71→  const [products, setProducts] = useState<Product[]>(initialProducts);
+    72→  const [total, setTotal] = useState(totalProducts);
+    73→  const [loading, setLoading] = useState(false);
+    74→  const [loadingMore, setLoadingMore] = useState(false);
+    75→  const [page, setPage] = useState(1);
+    76→  const [searchQuery, setSearchQuery] = useState("");
+    77→  const [selectedCategory, setSelectedCategory] = useState<string>("all");
+    78→  const [selectedCity, setSelectedCity] = useState<string>("all");
+    79→  const [halalOnly, setHalalOnly] = useState(false);
+    80→  const [bpomOnly, setBpomOnly] = useState(false);
+    81→  const [sortBy, setSortBy] = useState<string>("newest");
+    82→  const [filtersOpen, setFiltersOpen] = useState(false);
+    83→  const observerRef = useRef<HTMLDivElement>(null);
+    84→
+    85→  const fetchProducts = useCallback(async (pageNum: number, signal?: AbortSignal) => {
+    86→    const isFirstPage = pageNum === 1;
+    87→    if (isFirstPage) setLoading(true);
+    88→    else setLoadingMore(true);
+    89→
+    90→    try {
+    91→      const params = new URLSearchParams();
+    92→      if (searchQuery) params.set("q", searchQuery);
+    93→      if (selectedCategory !== "all") params.set("category", selectedCategory);
+    94→      if (selectedCity !== "all") params.set("city", selectedCity);
+    95→      if (halalOnly) params.set("halal", "true");
+    96→      if (bpomOnly) params.set("bpom", "true");
+    97→      params.set("sort", sortBy);
+    98→      params.set("page", String(pageNum));
+    99→      params.set("limit", String(LIMIT));
+   100→
+   101→      const res = await fetch(`/api/products?${params.toString()}`, { signal });
+   102→      if (res.ok) {
+   103→        const data = await res.json();
+   104→        if (isFirstPage) {
+   105→          setProducts(data.products);
+   106→        } else {
+   107→          setProducts((prev) => [...prev, ...data.products]);
+   108→        }
+   109→        setTotal(data.total);
+   110→      }
+   111→    } catch (err) {
+   112→      if (err instanceof DOMException && err.name === "AbortError") return;
+   113→    } finally {
+   114→      if (isFirstPage) setLoading(false);
+   115→      else setLoadingMore(false);
+   116→    }
+   117→  }, [searchQuery, selectedCategory, selectedCity, halalOnly, bpomOnly, sortBy]);
+   118→
+   119→  // Reset page and fetch when filters change
+   120→  useEffect(() => {
+   121→    const controller = new AbortController();
+   122→    const timeout = setTimeout(() => {
+   123→      setPage(1);
+   124→      fetchProducts(1, controller.signal);
+   125→    }, 300);
+   126→    return () => {
+   127→      clearTimeout(timeout);
+   128→      controller.abort();
+   129→    };
+   130→  }, [fetchProducts]);
+   131→
+   132→  const handleLoadMore = () => {
+   133→    const nextPage = page + 1;
+   134→    setPage(nextPage);
+   135→    fetchProducts(nextPage);
+   136→  };
+   137→
+   138→  const hasMore = products.length < total;
+   139→
+   140→  const activeFilterCount = [
+   141→    selectedCategory !== "all",
+   142→    selectedCity !== "all",
+   143→    halalOnly,
+   144→    bpomOnly,
+   145→    sortBy !== "newest",
+   146→  ].filter(Boolean).length;
+   147→
+   148→  const clearFilters = () => {
+   149→    setSearchQuery("");
+   150→    setSelectedCategory("all");
+   151→    setSelectedCity("all");
+   152→    setHalalOnly(false);
+   153→    setBpomOnly(false);
+   154→    setSortBy("newest");
+   155→  };
+   156→
+   157→  const formatPrice = (price: number | null) => {
+   158→    if (!price) return null;
+   159→    return new Intl.NumberFormat("id-ID", {
+   160→      style: "currency",
+   161→      currency: "IDR",
+   162→      minimumFractionDigits: 0,
+   163→      maximumFractionDigits: 0,
+   164→    }).format(price);
+   165→  };
+   166→
+   167→  const FilterContent = () => (
+   168→    <div className="space-y-6">
+   169→      {/* Category Filter */}
+   170→      <div>
+   171→        <h4 className="text-sm font-semibold text-foreground mb-3">Kategori</h4>
+   172→        <Select value={selectedCategory} onValueChange={setSelectedCategory}>
+   173→          <SelectTrigger className="w-full">
+   174→            <SelectValue placeholder="Semua Kategori" />
+   175→          </SelectTrigger>
+   176→          <SelectContent>
+   177→            <SelectItem value="all">Semua Kategori</SelectItem>
+   178→            {categories.map((cat) => (
+   179→              <SelectItem key={cat.id} value={cat.slug}>{cat.name}</SelectItem>
+   180→            ))}
+   181→          </SelectContent>
+   182→        </Select>
+   183→      </div>
+   184→
+   185→      {/* City Filter */}
+   186→      <div>
+   187→        <h4 className="text-sm font-semibold text-foreground mb-3">Lokasi</h4>
+   188→        <Select value={selectedCity} onValueChange={setSelectedCity}>
+   189→          <SelectTrigger className="w-full">
+   190→            <SelectValue placeholder="Semua Lokasi" />
+   191→          </SelectTrigger>
+   192→          <SelectContent>
+   193→            <SelectItem value="all">Semua Lokasi</SelectItem>
+   194→            {JABODETABEK_CITIES.map((city) => (
+   195→              <SelectItem key={city} value={city}>{city}</SelectItem>
+   196→            ))}
+   197→          </SelectContent>
+   198→        </Select>
+   199→      </div>
+   200→
+   201→      {/* Certification Filters */}
+   202→      <div>
+   203→        <h4 className="text-sm font-semibold text-foreground mb-3">Sertifikasi</h4>
+   204→        <div className="space-y-3">
+   205→          <label className="flex items-center gap-3 cursor-pointer group">
+   206→            <Checkbox
+   207→              checked={halalOnly}
+   208→              onCheckedChange={(checked) => setHalalOnly(checked === true)}
+   209→              className="data-[state=checked]:bg-emerald-600 data-[state=checked]:border-emerald-600"
+   210→            />
+   211→            <div>
+   212→              <span className="text-sm text-foreground group-hover:text-vesta-emerald transition-colors">Halal Certified</span>
+   213→              <p className="text-xs text-muted-foreground">Produk bersertifikat halal</p>
+   214→            </div>
+   215→          </label>
+   216→          <label className="flex items-center gap-3 cursor-pointer group">
+   217→            <Checkbox
+   218→              checked={bpomOnly}
+   219→              onCheckedChange={(checked) => setBpomOnly(checked === true)}
+   220→              className="data-[state=checked]:bg-blue-600 data-[state=checked]:border-blue-600"
+   221→            />
+   222→            <div>
+   223→              <span className="text-sm text-foreground group-hover:text-vesta-emerald transition-colors">Sertifikasi BPOM</span>
+   224→              <p className="text-xs text-muted-foreground">Terdaftar di BPOM RI</p>
+   225→            </div>
+   226→          </label>
+   227→        </div>
+   228→      </div>
+   229→
+   230→      {/* Sort */}
+   231→      <div>
+   232→        <h4 className="text-sm font-semibold text-foreground mb-3">Urutkan</h4>
+   233→        <Select value={sortBy} onValueChange={setSortBy}>
+   234→          <SelectTrigger className="w-full">
+   235→            <SelectValue />
+   236→          </SelectTrigger>
+   237→          <SelectContent>
+   238→            <SelectItem value="newest">Terbaru</SelectItem>
+   239→            <SelectItem value="price_asc">Harga Terendah</SelectItem>
+   240→            <SelectItem value="price_desc">Harga Tertinggi</SelectItem>
+   241→            <SelectItem value="popular">Terpopuler</SelectItem>
+   242→          </SelectContent>
+   243→        </Select>
+   244→      </div>
+   245→
+   246→      {/* Clear Filters */}
+   247→      {activeFilterCount > 0 && (
+   248→        <Button variant="ghost" size="sm" onClick={clearFilters} className="w-full text-muted-foreground hover:text-destructive">
+   249→          <X className="h-4 w-4 mr-1.5" />
+   250→          Hapus Semua Filter ({activeFilterCount})
+   251→        </Button>
+   252→      )}
+   253→    </div>
+   254→  );
+   255→
+   256→  return (
+   257→    <section id="search" className="py-16 sm:py-20 relative">
+   258→      {/* Subtle background pattern */}
+   259→      <div className="absolute inset-0 opacity-[0.03] pointer-events-none" style={{
+   260→        backgroundImage: `radial-gradient(circle at 1px 1px, currentColor 1px, transparent 0)`,
+   261→        backgroundSize: '24px 24px',
+   262→      }} />
+   263→
+   264→      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 relative">
+   265→        {/* Section Header */}
+   266→        <div className="text-center mb-8 sm:mb-10">
+   267→          {/* Decorative divider */}
+   268→          <div className="flex items-center justify-center gap-3 mb-5">
+   269→            <div className="h-px w-8 bg-vesta-emerald/40" />
+   270→            <div className="h-1.5 w-1.5 rounded-full bg-vesta-emerald/60" />
+   271→            <div className="h-px w-16 bg-gradient-to-r from-vesta-emerald/60 to-vesta-emerald/20" />
+   272→            <div className="h-1.5 w-1.5 rounded-full bg-vesta-emerald/40" />
+   273→            <div className="h-px w-8 bg-vesta-emerald/20" />
+   274→          </div>
+   275→          <h2 className="text-2xl sm:text-3xl font-bold text-foreground tracking-tight mb-3">
+   276→            Cari Bahan Baku
+   277→          </h2>
+   278→          <p className="text-muted-foreground max-w-xl mx-auto">
+   279→            Temukan produk yang tepat untuk kebutuhan bisnis F&B-mu dari supplier terpercaya
+   280→          </p>
+   281→        </div>
+   282→
+   283→        {/* Search Bar */}
+   284→        <div className="max-w-3xl mx-auto mb-8">
+   285→          <div className="relative flex items-center gap-2">
+   286→            <div className="relative flex-1">
+   287→              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+   288→              <Input
+   289→                type="text"
+   290→                placeholder="Cari nama produk, bahan baku..."
+   291→                className="pl-10 h-11 bg-white"
+   292→                value={searchQuery}
+   293→                onChange={(e) => setSearchQuery(e.target.value)}
+   294→              />
+   295→            </div>
+   296→
+   297→            {/* Single Filter Button + Sheet (works on both mobile & desktop) */}
+   298→            <Sheet open={filtersOpen} onOpenChange={setFiltersOpen}>
+   299→              <SheetTrigger asChild>
+   300→                <Button variant="outline" className="h-11 relative sm:flex hidden">
+   301→                  <SlidersHorizontal className="h-4 w-4 mr-2" />
+   302→                  Filter
+   303→                  {activeFilterCount > 0 && (
+   304→                    <span className="ml-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-vesta-emerald text-white text-[10px] font-bold">
+   305→                      {activeFilterCount}
+   306→                    </span>
+   307→                  )}
+   308→                </Button>
+   309→              </SheetTrigger>
+   310→              <SheetTrigger asChild>
+   311→                <Button variant="outline" size="icon" className="h-11 relative sm:hidden flex">
+   312→                  <SlidersHorizontal className="h-4 w-4" />
+   313→                  {activeFilterCount > 0 && (
+   314→                    <span className="absolute -top-1 -right-1 flex h-4 w-4 items-center justify-center rounded-full bg-vesta-emerald text-white text-[9px] font-bold">
+   315→                      {activeFilterCount}
+   316→                    </span>
+   317→                  )}
+   318→                </Button>
+   319→              </SheetTrigger>
+   320→              <SheetContent side="right" className="w-[340px] overflow-y-auto">
+   321→                <SheetTitle className="text-lg font-bold mb-6">Filter Pencarian</SheetTitle>
+   322→                <FilterContent />
+   323→              </SheetContent>
+   324→            </Sheet>
+   325→          </div>
+   326→
+   327→          {/* Active Filters */}
+   328→          <AnimatePresence>
+   329→            {activeFilterCount > 0 && (
+   330→              <motion.div
+   331→                initial={{ opacity: 0, height: 0 }}
+   332→                animate={{ opacity: 1, height: "auto" }}
+   333→                exit={{ opacity: 0, height: 0 }}
+   334→                className="flex flex-wrap items-center gap-1.5 mt-3"
+   335→              >
+   336→                {selectedCategory !== "all" && (
+   337→                  <Badge variant="secondary" className="gap-1 pr-1">
+   338→                    {categories.find(c => c.slug === selectedCategory)?.name || selectedCategory}
+   339→                    <button onClick={() => setSelectedCategory("all")} className="ml-0.5 rounded-full p-0.5 hover:bg-muted-foreground/10">
+   340→                      <X className="h-3 w-3" />
+   341→                    </button>
+   342→                  </Badge>
+   343→                )}
+   344→                {selectedCity !== "all" && (
+   345→                  <Badge variant="secondary" className="gap-1 pr-1">
+   346→                    <MapPin className="h-3 w-3" />
+   347→                    {selectedCity}
+   348→                    <button onClick={() => setSelectedCity("all")} className="ml-0.5 rounded-full p-0.5 hover:bg-muted-foreground/10">
+   349→                      <X className="h-3 w-3" />
+   350→                    </button>
+   351→                  </Badge>
+   352→                )}
+   353→                {halalOnly && (
+   354→                  <Badge variant="secondary" className="gap-1 pr-1 bg-emerald-50 text-emerald-700 border-emerald-200">
+   355→                    Halal
+   356→                    <button onClick={() => setHalalOnly(false)} className="ml-0.5 rounded-full p-0.5 hover:bg-emerald-100">
+   357→                      <X className="h-3 w-3" />
+   358→                    </button>
+   359→                  </Badge>
+   360→                )}
+   361→                {bpomOnly && (
+   362→                  <Badge variant="secondary" className="gap-1 pr-1 bg-blue-50 text-blue-700 border-blue-200">
+   363→                    BPOM
+   364→                    <button onClick={() => setBpomOnly(false)} className="ml-0.5 rounded-full p-0.5 hover:bg-blue-100">
+   365→                      <X className="h-3 w-3" />
+   366→                    </button>
+   367→                  </Badge>
+   368→                )}
+   369→                {sortBy !== "newest" && (
+   370→                  <Badge variant="secondary" className="gap-1 pr-1 bg-violet-50 text-violet-700 border-violet-200">
+   371→                    Urutkan: {SORT_LABELS[sortBy] || sortBy}
+   372→                    <button onClick={() => setSortBy("newest")} className="ml-0.5 rounded-full p-0.5 hover:bg-violet-100">
+   373→                      <X className="h-3 w-3" />
+   374→                    </button>
+   375→                  </Badge>
+   376→                )}
+   377→              </motion.div>
+   378→            )}
+   379→          </AnimatePresence>
+   380→        </div>
+   381→
+   382→        {/* Results count & Sort */}
+   383→        <div className="flex items-center justify-between mb-5">
+   384→          <p className="text-sm text-muted-foreground">
+   385→            Menampilkan <span className="font-semibold text-foreground">{products.length}</span> dari <span className="font-semibold text-foreground">{total}</span> produk
+   386→          </p>
+   387→          <Select value={sortBy} onValueChange={setSortBy}>
+   388→            <SelectTrigger className="w-[180px] h-11 text-xs rounded-lg border-border/80">
+   389→              <SelectValue />
+   390→            </SelectTrigger>
+   391→            <SelectContent>
+   392→              <SelectItem value="newest">Terbaru</SelectItem>
+   393→              <SelectItem value="price_asc">Harga Terendah</SelectItem>
+   394→              <SelectItem value="price_desc">Harga Tertinggi</SelectItem>
+   395→              <SelectItem value="popular">Terpopuler</SelectItem>
+   396→            </SelectContent>
+   397→          </Select>
+   398→        </div>
+   399→
+   400→        {/* Product Grid */}
+   401→        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
+   402→          <AnimatePresence mode="popLayout">
+   403→            {loading
+   404→              ? Array.from({ length: 6 }).map((_, i) => (
+   405→                  <Card key={`skeleton-${i}`} className="overflow-hidden">
+   406→                    <Skeleton className="h-40 w-full" />
+   407→                    <CardContent className="p-4 space-y-3">
+   408→                      <Skeleton className="h-4 w-3/4" />
+   409→                      <Skeleton className="h-3 w-1/2" />
+   410→                      <Skeleton className="h-8 w-full" />
+   411→                    </CardContent>
+   412→                  </Card>
+   413→                ))
+   414→              : products.map((product, index) => {
+   415→                  const gradientClass = CATEGORY_GRADIENTS[product.category.name] || "from-gray-100 via-gray-50 to-slate-50";
+   416→                  return (
+   417→                    <motion.div
+   418→                      key={product.id}
+   419→                      layout
+   420→                      initial={{ opacity: 0, y: 20 }}
+   421→                      animate={{ opacity: 1, y: 0 }}
+   422→                      exit={{ opacity: 0, scale: 0.95 }}
+   423→                      transition={{ duration: 0.25, delay: Math.min(index * 0.03, 0.3) }}
+   424→                    >
+   425→                      <Card
+   426→                        className="group overflow-hidden hover:shadow-lg transition-all duration-300 border-border/80 hover:border-vesta-emerald/40 hover:border-l-2 hover:border-l-vesta-emerald hover:-translate-y-0.5 cursor-pointer"
+   427→                        onClick={() => onProductClick(product.slug)}
+   428→                      >
+   429→                        {/* Image placeholder with category-specific gradient */}
+   430→                        <div className={`relative h-44 bg-gradient-to-br ${gradientClass} flex items-center justify-center overflow-hidden`}>
+   431→                          <div className="text-center text-foreground/30 group-hover:scale-105 transition-transform duration-500">
+   432→                            <div className="h-14 w-14 mx-auto mb-2 rounded-2xl bg-white/60 backdrop-blur-sm flex items-center justify-center shadow-sm">
+   433→                              <span className="text-2xl font-bold text-foreground/30">
+   434→                                {product.name.charAt(0)}
+   435→                              </span>
+   436→                            </div>
+   437→                            <p className="text-[10px] font-medium tracking-wide uppercase text-foreground/30">{product.category.name}</p>
+   438→                          </div>
+   439→                          {/* Verified overlay */}
+   440→                          {product.supplier.isVerified && (
+   441→                            <div className="absolute top-2.5 right-2.5">
+   442→                              <div className="flex items-center gap-1 px-2 py-0.5 rounded-full bg-white/90 backdrop-blur-sm text-[9px] font-medium text-emerald-700">
+   443→                                <svg className="h-3 w-3" fill="currentColor" viewBox="0 0 20 20"><path fillRule="evenodd" d="M6.267 3.455a3.066 3.066 0 001.745-.723 3.066 3.066 0 013.976 0 3.066 3.066 0 001.745.723 3.066 3.066 0 012.812 2.812c.15.1.31.24.459.374a3.066 3.066 0 010 4.691c-.15.134-.31.274-.459.374a3.066 3.066 0 01-2.812 2.812 3.066 3.066 0 01-4.691 0 3.066 3.066 0 01-2.812-2.812 3.066 3.066 0 01-.459-.374 3.066 3.066 0 010-4.691c.15-.1.31-.274.459-.374a3.066 3.066 0 012.812-2.812 3.066 3.066 0 013.976 0 3.066 3.066 0 001.745.723z" clipRule="evenodd" /><path fillRule="evenodd" d="M8.5 11.5a.5.5 0 00.708 0l3-3a.5.5 0 00-.708-.708L9.5 10.293V4.5a.5.5 0 00-1 0v5.793l-2-2a.5.5 0 00-.708.708l3 3z" clipRule="evenodd" /></svg>
+   444→                                Terverifikasi
+   445→                              </div>
+   446→                            </div>
+   447→                          )}
+   448→                          {/* Badges overlay */}
+   449→                          <div className="absolute bottom-2.5 left-2.5 flex flex-wrap gap-1">
+   450→                            {product.isHalal && (
+   451→                              <Badge className="bg-emerald-600/90 backdrop-blur-sm text-white text-[9px] py-0 px-1.5 border-0">Halal</Badge>
+   452→                            )}
+   453→                            {product.isBpom && (
+   454→                              <Badge className="bg-blue-600/90 backdrop-blur-sm text-white text-[9px] py-0 px-1.5 border-0">BPOM</Badge>
+   455→                            )}
+   456→                          </div>
+   457→                        </div>
+   458→
+   459→                        <CardContent className="p-4">
+   460→                          {/* Supplier */}
+   461→                          <div className="flex items-center gap-1.5 mb-1.5">
+   462→                            <span className="text-[11px] text-muted-foreground truncate">
+   463→                              {product.supplier.companyName}
+   464→                            </span>
+   465→                            {product.supplier.isVerified && (
+   466→                              <span className="text-emerald-500 text-xs">&#10003;</span>
+   467→                            )}
+   468→                            {product.city && (
+   469→                              <span className="text-[10px] text-muted-foreground/70 flex items-center gap-0.5 ml-auto shrink-0">
+   470→                                <MapPin className="h-3 w-3" />
+   471→                                {product.city}
+   472→                              </span>
+   473→                            )}
+   474→                          </div>
+   475→
+   476→                          {/* Product Name */}
+   477→                          <h3 className="text-sm font-semibold text-foreground leading-snug mb-1.5 line-clamp-2 group-hover:text-vesta-emerald transition-colors">
+   478→                            {product.name}
+   479→                          </h3>
+   480→
+   481→                          {/* Description */}
+   482→                          <p className="text-xs text-muted-foreground line-clamp-2 mb-3">
+   483→                            {product.description}
+   484→                          </p>
+   485→
+   486→                          {/* Price & MOQ */}
+   487→                          <div className="flex items-end justify-between mb-3">
+   488→                            <div>
+   489→                              {product.price ? (
+   490→                                <p className="text-base font-bold text-vesta-emerald">
+   491→                                  {formatPrice(product.price)}
+   492→                                  {product.unit && (
+   493→                                    <span className="text-[10px] font-normal text-muted-foreground">/{product.unit}</span>
+   494→                                  )}
+   495→                                </p>
+   496→                              ) : (
+   497→                                <p className="text-sm font-semibold text-vesta-emerald">Hubungi Supplier</p>
+   498→                              )}
+   499→                              {product.moq && (
+   500→                                <p className="text-[10px] text-muted-foreground">MOQ: {product.moq} {product.unit || "unit"}</p>
+   501→                              )}
+   502→                            </div>
+   503→                            <p className="text-[10px] text-muted-foreground">{product.views}x dilihat</p>
+   504→                          </div>
+   505→
+   506→                          {/* CTA */}
+   507→                          <Button
+   508→                            size="sm"
+   509→                            className="w-full bg-vesta-emerald/10 hover:bg-vesta-emerald hover:text-white text-vesta-emerald text-xs font-medium rounded-lg transition-all duration-200"
+   510→                            onClick={(e) => {
+   511→                              e.stopPropagation();
+   512→                              onProductClick(product.slug);
+   513→                            }}
+   514→                          >
+   515→                            <Eye className="h-3.5 w-3.5 mr-1.5" />
+   516→                            Lihat Detail
+   517→                          </Button>
+   518→                        </CardContent>
+   519→                      </Card>
+   520→                    </motion.div>
+   521→                  );
+   522→                })
+   523→            }
+   524→          </AnimatePresence>
+   525→        </div>
+   526→
+   527→        {/* Load More Button */}
+   528→        {!loading && products.length > 0 && hasMore && (
+   529→          <div className="flex justify-center mt-8" ref={observerRef}>
+   530→            <Button
+   531→              variant="outline"
+   532→              onClick={handleLoadMore}
+   533→              disabled={loadingMore}
+   534→              className="border-dashed border-2 border-muted-foreground/30 hover:border-vesta-emerald hover:text-vesta-emerald hover:bg-vesta-emerald/5 rounded-xl px-8 h-11 text-sm font-medium transition-all duration-200"
+   535→            >
+   536→              {loadingMore ? (
+   537→                <>
+   538→                  <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+   539→                  Memuat...
+   540→                </>
+   541→              ) : (
+   542→                <>
+   543→                  <ChevronDown className="h-4 w-4 mr-2" />
+   544→                  Muat Lebih Banyak
+   545→                </>
+   546→              )}
+   547→            </Button>
+   548→          </div>
+   549→        )}
+   550→
+   551→        {/* Empty state */}
+   552→        {!loading && products.length === 0 && (
+   553→          <div className="text-center py-16 sm:py-20">
+   554→            <div className="relative w-24 h-24 mx-auto mb-6">
+   555→              <div className="absolute inset-0 rounded-3xl bg-vesta-sage-light rotate-6 scale-90 opacity-60" />
+   556→              <div className="absolute inset-0 rounded-3xl bg-vesta-emerald/5 -rotate-3 scale-95" />
+   557→              <div className="relative h-full w-full rounded-3xl bg-gradient-to-br from-vesta-sage-light to-vesta-emerald/10 flex items-center justify-center">
+   558→                <FileSearch className="h-10 w-10 text-vesta-emerald/50" />
+   559→              </div>
+   560→            </div>
+   561→            <h3 className="text-lg font-semibold text-foreground mb-2">Produk tidak ditemukan</h3>
+   562→            <p className="text-sm text-muted-foreground max-w-sm mx-auto mb-5">
+   563→              Tidak ada produk yang sesuai dengan pencarian dan filter saat ini. Coba ubah kata kunci atau hapus beberapa filter untuk melihat lebih banyak hasil.
+   564→            </p>
+   565→            <Button variant="outline" onClick={clearFilters} className="rounded-lg">
+   566→              <X className="h-4 w-4 mr-1.5" />
+   567→              Hapus Semua Filter
+   568→            </Button>
+   569→          </div>
+   570→        )}
+   571→      </div>
+   572→    </section>
+   573→  );
+   574→}
