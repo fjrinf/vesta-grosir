@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect, useCallback, useRef } from "react";
-import { Search, SlidersHorizontal, X, MapPin, Eye, Loader2, ChevronDown, FileSearch } from "lucide-react";
+import { Search, SlidersHorizontal, X, MapPin, Eye, Loader2, ChevronDown, FileSearch, Heart } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
@@ -12,6 +12,7 @@ import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { Skeleton } from "@/components/ui/skeleton";
 import { motion, AnimatePresence } from "framer-motion";
 import { RevealOnScroll } from "@/components/ui/reveal-on-scroll";
+import { useFavorites } from "@/hooks/use-favorites";
 
 const JABODETABEK_CITIES = ["Jakarta", "Bogor", "Depok", "Tangerang", "Bekasi"];
 
@@ -70,6 +71,7 @@ interface SearchSectionProps {
 }
 
 export function SearchSection({ categories, initialProducts, totalProducts, onProductClick, initialCategorySlug }: SearchSectionProps) {
+  const { isFavorite, toggleFavorite } = useFavorites();
   const [products, setProducts] = useState<Product[]>(initialProducts);
   const [total, setTotal] = useState(totalProducts);
   const [loading, setLoading] = useState(false);
@@ -449,6 +451,32 @@ export function SearchSection({ categories, initialProducts, totalProducts, onPr
                           <div className="absolute inset-0 z-10 pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity duration-500">
                             <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/30 to-transparent -translate-x-full group-hover:translate-x-full transition-transform duration-700 ease-out" />
                           </div>
+
+                          {/* Favorite heart button */}
+                          <motion.button
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              toggleFavorite({
+                                id: product.id,
+                                name: product.name,
+                                slug: product.slug,
+                                price: product.price || 0,
+                                unit: product.unit || "",
+                                city: product.city || "",
+                                category: product.category.name,
+                                addedAt: 0,
+                              });
+                            }}
+                            whileTap={{ scale: 1.3 }}
+                            className={`absolute top-2.5 left-2.5 z-20 h-8 w-8 flex items-center justify-center rounded-full backdrop-blur-sm transition-all duration-200 shadow-sm ${
+                              isFavorite(product.id)
+                                ? "bg-red-50 text-red-500"
+                                : "bg-white/90 text-gray-400 hover:text-red-400"
+                            }`}
+                            aria-label={isFavorite(product.id) ? "Hapus dari favorit" : "Tambah ke favorit"}
+                          >
+                            <Heart className={`h-4 w-4 ${isFavorite(product.id) ? "fill-red-500" : ""}`} />
+                          </motion.button>
 
                           {/* Image placeholder with category-specific gradient */}
                           <div className={`relative h-44 bg-gradient-to-br ${gradientClass} flex items-center justify-center overflow-hidden`}>

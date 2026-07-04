@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect, useRef } from "react";
-import { ArrowRight, ShieldCheck, Users, Zap, TrendingUp, Search, MessageCircle, Phone, Store } from "lucide-react";
+import { ArrowRight, ShieldCheck, Users, Zap, TrendingUp, Search, MessageCircle, Phone, Store, MapPin } from "lucide-react";
 import { motion } from "framer-motion";
 import { Button } from "@/components/ui/button";
 import { useAppStore } from "@/stores/app-store";
@@ -115,6 +115,45 @@ export function AboutSection() {
                 </div>
               </motion.div>
             ))}
+          </div>
+        </RevealOnScroll>
+
+        {/* Jabodetabek City Badges */}
+        <RevealOnScroll delay={0.15}>
+          <div className="text-center mb-12 sm:mb-14">
+            <p className="text-xs sm:text-sm text-muted-foreground font-medium mb-4">
+              Melayani seluruh wilayah
+            </p>
+            <motion.div
+              initial="hidden"
+              whileInView="visible"
+              viewport={{ once: true, margin: "-40px" }}
+              variants={{
+                hidden: {},
+                visible: { transition: { staggerChildren: 0.08 } },
+              }}
+              className="flex flex-wrap items-center justify-center gap-2.5 sm:gap-3"
+            >
+              {["Jakarta", "Bogor", "Depok", "Tangerang", "Bekasi"].map(
+                (city) => (
+                  <motion.span
+                    key={city}
+                    variants={{
+                      hidden: { opacity: 0, scale: 0.85 },
+                      visible: {
+                        opacity: 1,
+                        scale: 1,
+                        transition: { duration: 0.35, ease: [0.16, 1, 0.3, 1] },
+                      },
+                    }}
+                    className="inline-flex items-center gap-1.5 rounded-full border border-vesta-emerald/20 bg-vesta-emerald/10 px-3.5 py-1.5 text-xs sm:text-sm font-medium text-vesta-emerald"
+                  >
+                    <MapPin className="h-3 w-3 sm:h-3.5 sm:w-3.5" />
+                    {city}
+                  </motion.span>
+                )
+              )}
+            </motion.div>
           </div>
         </RevealOnScroll>
 

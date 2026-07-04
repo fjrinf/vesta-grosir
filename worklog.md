@@ -744,3 +744,158 @@ VestaGrosir MVP Phase 3 COMPLETE — a comprehensive B2B F&B directory platform 
 8. **PWA** — No service worker or offline support. Next: manifest.json + service worker.
 9. **Email notifications** — Registration confirmation, inquiry notifications. Next: email service integration.
 10. **Admin product management** — Admin can view but not edit/delete products. Next: add CRUD.
+
+---
+Task ID: 4
+Agent: Main Developer
+Task: Build Product Favorites System
+
+Work Log:
+- Created src/hooks/use-favorites.ts: Custom hook with localStorage persistence (key: "vesta-favorites"), FavoriteItem interface, getFavorites/addFavorite/removeFavorite/isFavorite/toggleFavorite/clearFavorites functions, reactive favoriteCount state, max 20 items with dedup by id, cross-tab sync via storage event, same-tab sync via custom event
+- Created src/components/homepage/favorites-section.tsx: Section with id="favorites", Heart icon header, "Produk Favorit" title with subtitle, horizontal scrollable row (same pattern as recently-viewed), returns null when empty, each card has category gradient/name/price/city/Heart fill remove button, "Hapus Semua" card at end with AlertDialog confirmation, Framer Motion entrance animations
+- Updated src/components/homepage/search-section.tsx: Added Heart icon button (top-left of card image area, absolute positioned, z-20), filled red-500 when favorited, outline white/gray when not, uses isFavorite/toggleFavorite, motion whileTap scale animation on toggle, stops click propagation
+- Updated src/components/homepage/product-detail-modal.tsx: Added Heart toggle button in top action row (before share button), same isFavorite/toggleFavorite logic, red-500 bg with white fill when favorited, "Disimpan" toast via sonner when adding
+- Updated src/components/homepage/home-page-client.tsx: Imported FavoritesSection and placed it between RecentlyViewedSection and AboutSection, section shows/hides dynamically based on favorites state
+- All lint errors resolved, all files compile successfully
+---
+Task ID: 7-8
+Agent: Main Developer
+Task: Create Comparison Section and add styling polish to homepage
+
+Work Log:
+- Created src/components/homepage/comparison-section.tsx: "Mengapa VestaGrosir?" section with id="keunggulan", light gray bg, RevealOnScroll wrapper, Trophy badge in vesta-amber colors, responsive comparison card layout (div-based table with 5 rows), left column (Cara Lama) uses red-muted colors with gray icons, right column (VestaGrosir) uses emerald accents with vibrant styling, Framer Motion staggered row entrance animations, CTA button scrolls to #search
+- Updated src/components/homepage/home-page-client.tsx: Imported ComparisonSection and placed it between AboutSection and TestimonialsSection
+- Updated src/components/homepage/about-section.tsx: Added "Area Layanan Kami" mini-section with 5 Jabodetabek city badges (Jakarta, Bogor, Depok, Tangerang, Bekasi) — rounded-full pills with MapPin icon, vesta-emerald/10 bg, vesta-emerald text, subtle border, centered layout with "Melayani seluruh wilayah" subtitle, Framer Motion staggered scale+fade entrance, placed between STATS section and wave divider
+- Updated src/components/layout/navbar.tsx: Added "Keunggulan" link (#keunggulan) to navLinks array before "Testimoni"
+- All lint checks pass, all files compile successfully
+
+---
+Task ID: webDevReview-20260704
+Agent: Main Developer (webDevReview cron)
+Task: QA assessment, bug fixes, and new feature development
+
+Work Log:
+- **QA Assessment**: Ran comprehensive agent-browser QA on desktop viewport (1280x720)
+  - Homepage: All 10+ sections render correctly, 0 console errors
+  - Product modal: Opens with all data, inquiry form expands correctly
+  - Supplier dashboard: Login via quick accounts works, all 6 tabs functional
+  - Admin dashboard: Was broken (see bug below), fixed and verified
+  
+- **BUG FIX: Admin Login Form** (`src/components/dashboard/admin-login.tsx`):
+  - Issue: Password field had `required` attribute but was empty, preventing form submission. API accepts any password for MVP.
+  - Fix: Removed `required` from password field
+  - Enhancement: Added "Login sebagai Admin (Quick)" button with Zap icon (amber-styled) that auto-fills and submits
+  - Also aligned layout with supplier login (min-h-[80vh], back button at top, border-vesta-sage card, slate-colored shield icon)
+  - Changed submit button to slate-800 (differentiate from supplier's emerald)
+
+- **NEW: Product Favorites System**:
+  - Created `src/hooks/use-favorites.ts`: localStorage persistence (key: "vesta-favorites"), max 20 items, dedup by id, cross-tab sync via storage event, reactive favoriteCount state
+  - Created `src/components/homepage/favorites-section.tsx`: Horizontal scrollable cards (same pattern as recently-viewed), only renders when items exist, Heart remove button, "Hapus Semua" with AlertDialog confirmation, Framer Motion animations
+  - Updated `src/components/homepage/search-section.tsx`: Added Heart icon button (top-left of card image area, absolute z-20), filled red when favorited, outline when not, motion whileTap scale animation, click propagation stopped
+  - Updated `src/components/homepage/product-detail-modal.tsx`: Added Heart toggle button in top action row (before share button), red-500 bg when favorited, "Disimpan" toast on add
+  - Updated `src/components/homepage/home-page-client.tsx`: Imported FavoritesSection between RecentlyViewedSection and AboutSection
+
+- **NEW: Newsletter CTA Section**:
+  - Created `src/app/api/newsletter/route.ts`: POST endpoint, email validation, duplicate check (in-memory Set), MVP returns success
+  - Created `src/components/homepage/newsletter-section.tsx`: Emerald-to-teal gradient background, grid pattern overlay (5% opacity), 7 floating animated white circles, Mail badge, "Tetap Update Harga Bahan Baku" heading, email input + "Berlangganan" button, subscriber count (500+), privacy note, calls API, sonner toasts, Framer Motion whileInView
+
+- **NEW: Cookie Consent Banner**:
+  - Created `src/components/layout/cookie-consent.tsx`: Fixed bottom, glassmorphism card (bg-white/90 backdrop-blur-xl), Cookie icon + description, "Terima Semua" (emerald) + "Pengaturan" (opens Popover with 3 cookie toggles: Esensial locked on, Analitik default on, Pemasaran default off), localStorage persistence, Framer Motion AnimatePresence slide-up/down, responsive stack on mobile
+
+- **NEW: Comparison Section ("Keunggulan")**:
+  - Created `src/components/homepage/comparison-section.tsx`: Section id="keunggulan", Trophy badge, "Mengapa Memilih VestaGrosir?" heading, div-based comparison layout (not table), 5 rows comparing "Cara Lama" vs "VestaGrosir" (word-of-mouth vs database, visit market vs online, manual negotiation vs transparent pricing, unverified vs verified+Halal/BPOM, 5-15% commission vs 0%), left column muted/red, right column emerald, mobile stacks vertically, staggered Framer Motion, "Mulai Cari Sekarang" CTA
+  - Updated navbar: Added "Keunggulan" link
+
+- **ENHANCEMENT: About Section City Badges**:
+  - Added "Area Layanan Kami" mini-section to about-section.tsx with 5 Jabodetabek city badges (Jakarta, Bogor, Depok, Tangerang, Bekasi) — rounded-full pills, MapPin icon, vesta-emerald/10 bg, Framer Motion staggered entrance
+
+- **ENHANCEMENT: Footer Polish**:
+  - Added social media links (Instagram, Facebook, Twitter, Youtube) as icon buttons with hover:scale-110
+  - Added "Newsletter" link to navigation column
+  - Changed bottom text to "Dibuat dengan ❤️ untuk mendukung UMKM F&B Indonesia"
+  - Imported Instagram, Facebook, Twitter, Youtube icons
+
+- **Updated `src/app/layout.tsx`**: Added SonnerToaster (position top-right, richColors, closeButton) and CookieConsent before </body>
+
+Stage Summary:
+- 1 bug fixed (admin login), 4 new features added (favorites, newsletter, cookie consent, comparison table), 3 enhancements (city badges, social links, footer text)
+- All features verified with agent-browser: favorites toggle works, cookie consent dismisses, admin quick-login works, newsletter renders, comparison section renders, social links render
+- ESLint: 0 errors, 0 warnings
+- Dev server compiles cleanly
+- Total new/modified files: ~10
+
+---
+## Current Project Status Description/Assessment
+
+VestaGrosir MVP Phase 4 COMPLETE — a comprehensive, polished B2B F&B directory platform.
+
+**Public Homepage (13 sections):**
+1. Hero — Animated gradient, 6 floating food icons, pulsing search glow, shimmer trust indicators, 3-layer wave
+2. Category Grid — 12 categories with color-coded accents, click-to-filter, hover lift effect
+3. Iklan Sorot — Glassmorphism cards, progress bar, hover arrows, "Lihat Detail" deep link
+4. Product Search — Debounced search, 5 filters, "Muat Lebih Banyak" pagination, category-specific gradients, shimmer hover, **❤️ favorite buttons on each card**
+5. Product Detail Modal — Category icon, share button, pulse CTA, listing date, inquiry form, **❤️ favorite toggle**
+6. Recently Viewed — Horizontal scrollable cards from localStorage
+7. **Favorites Section (NEW)** — Horizontal scrollable favorited products, remove/clear all
+8. About — Animated counters, **Jabodetabek city badges**, breathing step badges, animated gradient CTA border
+9. **Comparison Table (NEW)** — "Cara Lama" vs "VestaGrosir" 5-row comparison, mobile-responsive
+10. Testimonials — 4 F&B testimonials with star ratings
+11. FAQ — 6 expandable FAQ accordion items
+12. **Newsletter CTA (NEW)** — Emerald gradient, email subscription, floating circles
+13. WhatsApp FAB + BackToTop — Floating green button with pulse ring
+14. **Cookie Consent (NEW)** — Glassmorphism banner with cookie preferences popover
+
+**Footer Enhancements:**
+- **Social media links** (Instagram, Facebook, Twitter, Youtube) with hover animations
+- **Newsletter link** in navigation
+- "Dibuat dengan ❤️" tagline
+
+**Supplier Features (6 tabs):**
+- Ringkasan, Profil, Produk (CRUD), Iklan Sorot, Analitik, Pesan (inbox)
+
+**Admin Features (6 tabs):**
+- Overview, Iklan Sorot, Produk, Supplier, Kategori, Pesan Masuk
+- **Admin Quick Login (NEW)** — One-click admin access button
+
+**API Endpoints (20 total):**
+- Public: /api/categories, /api/products, /api/products/[slug], /api/highlight-ads, /api/analytics, /api/inquiries
+- Supplier: /api/supplier/login, /api/supplier/profile, /api/supplier/analytics, /api/supplier/highlight-ads, /api/supplier/products, /api/supplier/products/[id], /api/supplier/inquiries, /api/supplier/inquiries/[id], /api/supplier/register
+- Admin: /api/admin/login, /api/admin/highlight-ads, /api/admin/highlight-ads/[id], /api/admin/products, /api/admin/users, /api/admin/categories, /api/admin/inquiries
+- **NEW: /api/newsletter** — Email subscription (MVP)
+
+## Completed Modifications/Verification Results
+
+### Bugs Fixed:
+1. **Admin Login Form** — Password `required` attribute blocked submission when empty (API accepts any password). Removed required, added Quick Login button.
+
+### New Features:
+1. Product Favorites System (localStorage, cross-tab sync, 20 item max)
+2. Newsletter CTA Section (email input, API endpoint, toast notifications)
+3. Cookie Consent Banner (glassmorphism, cookie preferences, localStorage)
+4. Comparison Table Section ("Cara Lama" vs "VestaGrosir")
+5. Admin Quick Login button
+6. Jabodetabek City Badges in About section
+7. Social Media links in Footer
+
+### QA Results:
+- Desktop (1280x720): All 13+ sections render correctly, 0 console errors
+- Favorites: Toggle works on product cards and in modal, section shows/hides dynamically
+- Cookie Consent: Shows on first visit, dismisses on "Terima Semua", preferences popover works
+- Admin Quick Login: One-click access to admin dashboard
+- Comparison Section: All 5 comparison rows render, CTA button works
+- Newsletter: Form renders, email validation works, API returns success
+- Footer: Social media icons render, Newsletter link navigates correctly
+- ESLint: 0 errors, 0 warnings
+
+## Unresolved Issues/Risks & Next Phase Recommendations
+
+1. **No real authentication** — Password checking skipped for MVP. Next: NextAuth.js with credential provider.
+2. **No image upload** — All images are gradient placeholders. Next: local file upload with `/api/upload`.
+3. **No real payment for Iklan Sorot** — QR code is placeholder. Next: Midtrans/Xendit integration.
+4. **Iklan Sorot auto-expiration** — No cron job to check `expiresAt`. Next: scheduled task.
+5. **SEO optimization** — Missing structured data (JSON-LD), Open Graph images. Next: add meta tags per view.
+6. **Notification system** — No real-time notifications for suppliers. Next: WebSocket or polling.
+7. **PWA** — No service worker or offline support. Next: manifest.json + service worker.
+8. **Email notifications** — Registration confirmation, inquiry alerts. Next: email service.
+9. **Admin product management** — Admin can view but not edit/delete products. Next: add CRUD.
+10. **Product comparison feature** — Allow users to compare 2-3 products side by side. Next: comparison modal.

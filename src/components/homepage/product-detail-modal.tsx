@@ -31,6 +31,7 @@ import {
   Cherry,
   PackageIcon,
   FlaskConical,
+  Heart,
   type LucideIcon,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -50,6 +51,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { motion, AnimatePresence } from "framer-motion";
 import { toast } from "sonner";
 import { useRecentlyViewed } from "@/hooks/use-recently-viewed";
+import { useFavorites } from "@/hooks/use-favorites";
 
 // Category icon map (shared with category-grid)
 const ICON_MAP: Record<string, LucideIcon> = {
@@ -220,6 +222,7 @@ export function ProductDetailModal({
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const { addRecent } = useRecentlyViewed();
+  const { isFavorite, toggleFavorite } = useFavorites();
 
   // Inquiry form state
   const [inquiryOpen, setInquiryOpen] = useState(false);
@@ -371,8 +374,37 @@ export function ProductDetailModal({
           Detail produk dan informasi supplier
         </DialogDescription>
 
-        {/* Top action buttons: share + close */}
+        {/* Top action buttons: favorite + share + close */}
         <div className="absolute top-3 right-3 z-20 flex items-center gap-1.5">
+          {product && !loading && !error && (
+            <motion.button
+              onClick={() => {
+                const wasFavorite = isFavorite(product.id);
+                toggleFavorite({
+                  id: product.id,
+                  name: product.name,
+                  slug: product.slug,
+                  price: product.price || 0,
+                  unit: product.unit || "",
+                  city: product.city || "",
+                  category: product.category.name,
+                  addedAt: 0,
+                });
+                if (!wasFavorite) {
+                  toast.success("Disimpan", { description: `${product.name} ditambahkan ke favorit` });
+                }
+              }}
+              whileTap={{ scale: 1.25 }}
+              className={`h-8 w-8 flex items-center justify-center rounded-full backdrop-blur-md transition-all duration-200 ${
+                isFavorite(product.id)
+                  ? "bg-red-500/80 text-white hover:bg-red-500"
+                  : "bg-black/20 text-white hover:bg-black/40"
+              }`}
+              aria-label={isFavorite(product.id) ? "Hapus dari favorit" : "Tambah ke favorit"}
+            >
+              <Heart className={`h-4 w-4 ${isFavorite(product.id) ? "fill-white" : ""}`} />
+            </motion.button>
+          )}
           {product && !loading && !error && (
             <button
               onClick={handleShare}

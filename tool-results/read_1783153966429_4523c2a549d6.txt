@@ -1,0 +1,760 @@
+     1→---
+     2→Task ID: 1-10
+     3→Agent: Main Developer
+     4→Task: Build VestaGrosir MVP - B2B Food & Beverage Raw Material Directory Platform
+     5→
+     6→Work Log:
+     7→- Set up Prisma database schema with 5 models: User, Category, Product, HighlightAd, Analytic
+     8→- Pushed schema to SQLite database and generated Prisma Client
+     9→- Created comprehensive seed script with 12 categories, 5 suppliers (1 admin), 26 products, 3 active highlight ads, and analytics data
+    10→- Built custom color system (vesta-emerald, vesta-amber, vesta-sage) in globals.css
+    11→- Built responsive Navbar with mobile hamburger menu (Sheet component)
+    12→- Built sticky Footer with 4-column layout (Brand, Navigation, Supplier, Contact)
+    13→- Built HeroSection with animated gradient background, search bar, and trust indicators
+    14→- Built CategoryGrid with 12 categories, each with Lucide icon, product count, and color coding
+    15→- Built HighlightAdsBanner with carousel (auto-advance, dots, navigation) showing sponsored products
+    16→- Built SearchSection with debounced search, category/city/halal/bpom filters, sort, product cards grid
+    17→- Built ProductDetailModal with WhatsApp/Phone/Website CTAs and click tracking analytics
+    18→- Created API routes: /api/categories, /api/products, /api/products/[slug], /api/highlight-ads, /api/analytics
+    19→- Created Supplier API routes: /api/supplier/login, /api/supplier/profile, /api/supplier/analytics, /api/supplier/highlight-ads
+    20→- Created Admin API routes: /api/admin/login, /api/admin/highlight-ads, /api/admin/highlight-ads/[id], /api/admin/products, /api/admin/users, /api/admin/categories
+    21→- Built SupplierLogin with quick-login test account buttons
+    22→- Built SupplierDashboard with 4 tabs (Overview, Products, Iklan Sorot, Analytics)
+    23→- Built AdminLogin with auto-filled admin email
+    24→- Built AdminDashboard with 5 tabs (Overview, Iklan Sorot, Products, Suppliers, Categories)
+    25→- Created Zustand app store for cross-component state management (view routing, login state)
+    26→- Created webDevReview cron job (every 15 minutes, job ID: 249401)
+    27→- Verified all features with agent-browser: homepage, mobile view, product modal, supplier login/dashboard, admin login/dashboard
+    28→
+    29→Stage Summary:
+    30→- Full MVP is functional with Homepage, Product Detail, Supplier Dashboard, and Admin Dashboard
+    31→- Database seeded with realistic Indonesian F&B supplier data for Jabodetabek area
+    32→- All CTAs (WhatsApp, Phone, Website) track analytics to the database
+    33→- Admin can approve/reject Iklan Sorot (Highlight Ads) submissions
+    34→- Supplier can view analytics, manage products, and submit highlight ad requests
+    35→- Design uses professional emerald/green color palette with amber accents
+    36→- Mobile-first responsive design verified on both desktop and mobile viewports
+    37→
+    38→---
+    39→## Project Current Status Description/Assessment
+    40→
+    41→VestaGrosir MVP Phase 1 is COMPLETE. The application includes:
+    42→
+    43→**Public (Buyer-Facing):**
+    44→- Homepage with hero, category grid, highlight ads carousel, product search with filters
+    45→- Product detail modal with 3 CTA buttons (WhatsApp, Phone, Website)
+    46→- Click tracking analytics on all CTAs
+    47→
+    48→**Supplier Dashboard:**
+    49→- Login with 5 demo accounts available
+    50→- 4 tabs: Overview (stats), Products (list), Iklan Sorot (submit/manage ads), Analytics (detailed)
+    51→- Iklan Sorot submission with product selector and dummy QR code payment
+    52→
+    53→**Admin Dashboard:**
+    54→- Login with admin@vestagrosir.com
+    55→- 5 tabs: Overview, Iklan Sorot (approve/reject/deactivate), Products, Suppliers, Categories
+    56→- Ad management with status filtering and payment proof viewing
+    57→
+    58→## Completed Modifications/Verification Results
+    59→- All features verified with agent-browser on desktop (1280x720) and mobile (390x844)
+    60→- Homepage renders correctly with all sections
+    61→- Product detail modal opens with correct data and CTA buttons
+    62→- Supplier login → Dashboard flow works
+    63→- Admin login → Dashboard flow works with pending ad approval/rejection
+    64→
+    65→## Unresolved Issues/Risks & Next Phase Recommendations
+    66→1. **Footer visible behind dashboards** - When dashboard is shown, the footer from layout.tsx still renders below. Should be hidden when dashboard is active.
+    67→2. **No real authentication** - Password checking is skipped for MVP. Next phase should implement proper auth.
+    68→3. **No image upload** - All images are placeholder gradients. Next phase should add real image upload via Supabase Storage or local file system.
+    69→4. **No pagination** - Product search shows max 12 items. Should add infinite scroll or pagination.
+    70→5. **Iklan Sorot expiration** - Active ads should auto-expire after 24h. Needs a cron job or middleware check.
+    71→6. **Styling polish** - More micro-interactions, animations, and visual refinements needed.
+    72→7. **Mobile dashboard testing** - Dashboards should be tested more thoroughly on mobile viewports.
+    73→8. **PWA/Lighthouse optimization** - Add service worker, meta tags, and performance optimizations.
+    74→
+    75→---
+    76→Task ID: 8
+    77→Agent: Supplier Registration Page
+    78→Task: Create Supplier Registration Page with form, validation, and navigation integration
+    79→
+    80→Work Log:
+    81→- Updated Zustand store (`src/stores/app-store.ts`) to add `"supplier-register"` to the `AppView` type union
+    82→- Created `src/components/dashboard/supplier-register.tsx` — a full registration form with 3 sections (Informasi Dasar, Lokasi & Kategori, Tentang Usaha), inline validation, responsive 2-col/1-col layout, Framer Motion animations, toast on submit, auto-navigate home after 2s
+    83→- Updated `src/components/homepage/home-page-client.tsx` to route `"supplier-register"` view to SupplierRegister component
+    84→- Updated `src/components/layout/navbar.tsx` — "Daftar Gratis" buttons (desktop + mobile) now navigate to supplier-register; "Masuk Supplier" stays on supplier-login
+    85→- Updated `src/components/layout/footer.tsx` — converted to client component; "Daftar Supplier" link uses store onClick to navigate to supplier-register
+    86→
+    87→Stage Summary:
+    88→- Supplier registration page is fully functional as a single-page form with 3 sections
+    89→- All navigation entry points (navbar desktop, navbar mobile, footer) correctly route to the new page
+    90→- ESLint passes with no errors, dev server compiles successfully
+    91→
+    92→---
+    93→Task ID: 9-10
+    94→Agent: Highlight Ads & Modal Polish
+    95→Task: Enhance HighlightAdsBanner and ProductDetailModal with glassmorphism, animations, progress bar, share button, and visual polish
+    96→
+    97→Work Log:
+    98→- **HighlightAdsBanner** (`highlight-ads-banner.tsx`):
+    99→  - Added glassmorphism card design: `bg-white/80 backdrop-blur-xl border-white/50` with inner glow shadow and `hover:scale-[1.01]` with enhanced shadow on hover
+   100→  - Improved image placeholder with amber-themed gradient (`from-amber-50 via-orange-50 to-yellow-50`), CSS dot pattern overlay, and star icon rotation animation on hover
+   101→  - Added prev/next arrow buttons that appear on hover (desktop only) with backdrop blur
+   102→  - Added progress bar under carousel that fills over 5 seconds matching auto-advance timing, pauses on hover
+   103→  - Improved dot indicators with `transition-all duration-500 ease-out` for smoother width changes
+   104→  - Mobile layout: image stacks on top (`w-full h-40`), WhatsApp button is `w-full` on mobile, `sm:w-auto` on desktop
+   105→  - Added `onProductClick?: (slug: string) => void` prop and `productSlug` to the interface
+   106→  - Added "Lihat Detail →" link/button that calls `onProductClick(productSlug)` with ArrowRight icon animation
+   107→- **ProductDetailModal** (`product-detail-modal.tsx`):
+   108→  - Better image area: uses vesta-sage gradient, added `PatternOverlay` component with animated grid lines and floating light orbs (Framer Motion)
+   109→  - Shows category-specific Lucide icon (from shared icon map) instead of first letter, with gentle floating animation (`y: [0, -6, 0]`)
+   110→  - Added "Terdaftar sejak" field with relative time calculation (e.g., "2 minggu lalu")
+   111→  - Moved "Dilihat X kali" to a prominent position with larger Eye icon and font-medium on the count
+   112→  - Added "Lihat semua produk dari {supplierName} →" text link at the bottom with hover color transition
+   113→  - WhatsApp button has pulse animation: Framer Motion scale oscillation + `animate-ping` ring overlay
+   114→  - Close button upgraded with `backdrop-blur-md` and both close/share buttons in a flex row
+   115→  - Modal open animation: `scale: 0.95 → 1` + fade + `ease: [0.16, 1, 0.3, 1]` spring curve
+   116→  - Added Share button (`Share2` icon) next to close button: uses Web Share API if available, falls back to clipboard copy
+   117→  - Shows `toast.success("Link berhasil disalin!")` via sonner on successful clipboard copy
+   118→- **home-page-client.tsx**: Updated to pass `onProductClick={(slug) => setSelectedProduct(slug)}` to HighlightAdsBanner
+   119→
+   120→Stage Summary:
+   121→- Both components now have significantly enhanced visual polish with glassmorphism, animations, and better UX
+   122→- Highlight ads carousel has progress bar, hover arrows, and "Lihat Detail" deep link into product modal
+   123→- Product detail modal has category icon with float effect, share functionality, pulse CTA, and relative time display
+   124→- ESLint passes with 0 errors, dev server compiles and serves successfully
+   125→
+   126→---
+   127→Task ID: 5-7
+   128→Agent: Hero & About Section Polish
+   129→Task: Enhance Hero and About sections with major styling improvements — floating icons, animated counters, shimmer effects, breathing animations, gradient borders, and decorative dividers
+   130→
+   131→Work Log:
+   132→- Added 5 new CSS `@keyframes` to `src/app/globals.css`: `float` (hero icon drift), `shimmer` (trust indicator sheen), `pulse-glow` (search bar focus glow), `breathe` (step number scale pulse), `gradient-border` (CTA animated border)
+   133→- Enhanced `src/components/homepage/hero-section.tsx`:
+   134→  - Added 6 floating semi-transparent SVG food icons (wheat, bottle, clock, box, water drop, gift) positioned across the hero with varying sizes (24-36px), opacities (0.07-0.10), delays (0-12s), and durations (16-25s) using the `float` keyframe
+   135→  - Added `isSearchFocused` state to toggle a `pulse-glow` CSS animation on the search bar's outer glow div when focused
+   136→  - Added shimmer overlay on trust indicator cards (appears on hover via opacity transition) with the `shimmer` keyframe
+   137→  - Made trust indicator icon backgrounds gently pulse using a slow `animate-pulse` with 3s duration
+   138→  - Replaced 2-layer wave SVG with a 3-layer wave (opacities 0.3, 0.6, 1.0) for more depth
+   139→- Enhanced `src/components/homepage/about-section.tsx`:
+   140→  - Created `AnimatedCounter` component using IntersectionObserver (threshold 0.3) + `requestAnimationFrame` with ease-out cubic easing over 1500ms
+   141→  - Updated `STATS` data to use numeric `value` + `displaySuffix` instead of static strings
+   142→  - Added connecting dashed dotted line between step numbers on md+ viewports (positioned behind step cards)
+   143→  - Added `breathe` animation (3s ease-in-out infinite) to step number badges
+   144→  - Added step icon inside the step number badge alongside the number
+   145→  - Wrapped CTA card in an animated gradient border using a 2px padding wrapper with `gradient-border` keyframe (300% background-size, 4s cycle) in emerald → amber → emerald gradient
+   146→  - Added `Store` icon next to the CTA title
+   147→  - Added `text-shadow` glow effect on "Rp15.000/hari" text
+   148→  - Added decorative SVG wave divider between stats section and how-it-works section (two dashed sine curves in sage/amber)
+   149→
+   150→Stage Summary:
+   151→- Hero section now has 6 floating food icons drifting across the background, a pulsing green glow on the search bar when focused, shimmer effects on trust indicators, and a richer 3-layer wave
+   152→- About section features animated counting numbers on scroll-into-view, breathing step badges with icons, an animated gradient border on the supplier CTA, a Store icon, glowing price text, and a decorative wave divider
+   153→- All animations use pure CSS keyframes (no JS animation overhead) except AnimatedCounter which uses IntersectionObserver + rAF
+   154→- Dev server compiles successfully, no new lint errors introduced
+   155→
+   156→---
+   157→Task ID: 4
+   158→Agent: Search Section Overhaul
+   159→Task: Fix duplicate Sheet, add Load More pagination, category-specific gradients, polish cards
+   160→
+   161→Work Log:
+   162→- Fixed duplicate Sheet issue by using a single controlled Sheet (side="right") with two separate Button triggers (desktop text button + mobile icon button) that call setFiltersOpen(true)
+   163→- Added "Muat Lebih Banyak" load more pagination: tracks `page` and `total` state, fetchProducts accepts pageNum parameter, appends results on load more, shows "Menampilkan X dari Y produk"
+   164→- Added CATEGORY_GRADIENTS mapping (12 categories with unique gradient colors) applied to product card image placeholder areas
+   165→- Changed gradient area text/icons to use `text-foreground/30` and `bg-white/60` for better readability across all gradient backgrounds
+   166→- Improved product card hover: added `hover:border-l-2 hover:border-l-vesta-emerald` for a green left border accent
+   167→- Added sort filter as removable active badge: when sortBy !== "newest", shows "Urutkan: {label}" badge with X button (violet styled)
+   168→- Added SORT_LABELS map for human-readable sort names
+   169→- Enhanced section header: added decorative dot-and-line divider above "Cari Bahan Baku" heading
+   170→- Added subtle dot pattern background on the entire section (opacity 0.03)
+   171→- Improved empty state: layered card design with FileSearch icon, more descriptive copy, better spacing
+   172→- Styled sort SelectTrigger to match search input height (h-11) with rounded-lg border
+   173→
+   174→Stage Summary:
+   175→- Search section now supports paginated loading beyond initial 12 products via "Muat Lebih Banyak" button
+   176→- Product cards have unique gradient colors per category (amber for flour, pink for sugar, red for spices, etc.)
+   177→- Single Sheet filter works properly on both mobile and desktop with separate trigger buttons
+   178→- All lint checks pass, dev server compiles without errors
+   179→
+   180→---
+   181→Task ID: 8
+   182→Agent: Homepage Testimonials + FAQ Sections
+   183→Task: Create Testimonials and FAQ sections with animations, integrate into homepage and navigation
+   184→
+   185→Work Log:
+   186→- Created `src/components/homepage/testimonials-section.tsx`:
+   187→  - 4 hardcoded Indonesian F&B business testimonials with name, role, city, quote, avatar letter, and star rating
+   188→  - `StarRating` sub-component with filled/unfilled stars using vesta-amber color
+   189→  - Desktop: 3-column grid (first 3), 4th card wraps to next row; Mobile: single-column stacked cards
+   190→  - Each card: Quote icon decoration, italic blockquote text, star rating, author info with colored avatar circle + name/role/city with MapPin icon
+   191→  - Card styling: white bg, subtle border, rounded-2xl, hover:shadow-lg transition
+   192→  - Framer Motion staggered entrance animation (whileInView, 0.15s stagger)
+   193→  - Section with `id="testimoni"`, badge header with Star icon, sage-light background
+   194→- Created `src/components/homepage/faq-section.tsx`:
+   195→  - 6 hardcoded FAQ items covering pricing, registration, Iklan Sorot, verification, service area, and dispute resolution
+   196→  - Uses shadcn/ui Accordion (single collapsible) with custom styling
+   197→  - Each item: HelpCircle icon in trigger, hover:bg-vesta-sage-light/50 transition, rounded-2xl outer container
+   198→  - Max-width ~3xl, centered; white background section
+   199→  - Framer Motion entrance animation for header and accordion container
+   200→  - Section with `id="faq"`, badge header with HelpCircle icon
+   201→- Updated `src/components/homepage/home-page-client.tsx`:
+   202→  - Added imports for TestimonialsSection and FAQSection
+   203→  - Inserted both between AboutSection and BackToTop
+   204→- Updated `src/components/layout/navbar.tsx`:
+   205→  - Added `{ label: "Testimoni", href: "#testimoni" }` to navLinks array (after "Tentang")
+   206→- Updated `src/components/layout/footer.tsx`:
+   207→  - Added "Testimoni" (`#testimoni`) and "FAQ" (`#faq`) links to Navigasi column
+   208→
+   209→Stage Summary:
+   210→- Two new homepage sections (Testimonials + FAQ) are fully functional with Framer Motion animations
+   211→- Navigation (navbar + footer) updated with links to both new sections
+   212→- ESLint passes with 0 errors, dev server compiles and serves successfully
+   213→
+   214→---
+   215→Task ID: 9
+   216→Agent: Dashboard UI Polish
+   217→Task: Polish Supplier Dashboard and Admin Dashboard with significantly better styling, Framer Motion animations, and improved UX
+   218→
+   219→Work Log:
+   220→- **Supplier Dashboard** (`src/components/dashboard/supplier-dashboard.tsx`):
+   221→  - Added gradient header bar (from-vesta-emerald via-emerald-600 to-teal-600) with shadow, User profile icon in white ring, supplier name, and ghost-style "Keluar" logout button
+   222→  - Overview tab: Stat cards with icon in colored ring background, large bold values, muted labels; staggered entrance animation per card
+   223→  - Overview tab: "Aktivitas Terkini" card showing last 5 entries with relative timestamps (e.g., "5 menit lalu"), slide-in animation, hover color highlight
+   224→  - Products tab: Card layout with gradient image placeholder (category-specific colors from CATEGORY_GRADIENTS map), first letter as avatar, left border color per category, hover shadow, price + views on right
+   225→  - Products tab: Better empty state with icon, descriptive copy
+   226→  - Iklan Sorot tab: Gradient background card for submit form, visual timeline status indicator (colored dot + vertical line) on each ad card, status-based background tint (amber/green/red)
+   227→  - Analytics tab: Visual stat cards (WhatsApp, Telepon, Website) with icon in ring background, centered layout
+   228→  - Analytics tab: "Klik per Hari" CSS bar visualization (7-day history) using gradient bars with animated entrance
+   229→  - All tabs: Framer Motion AnimatePresence fade-in/slide-up animations on tab switch
+   230→  - Tab styling: White/80 backdrop-blur background, active tab gets vesta-emerald fill with white text and shadow
+   231→  - Responsive layout with hidden text labels on mobile tab triggers
+   232→  - Background: subtle gradient from gray-50/80 to background
+   233→
+   234→- **Admin Dashboard** (`src/components/dashboard/admin-dashboard.tsx`):
+   235→  - Gradient header bar (from-slate-800 via-slate-700 to-slate-800) with Shield icon in amber gradient badge, "Admin Panel" title with subtitle, ghost "Keluar" logout
+   236→  - Overview tab: 4 stat cards (Total Supplier, Total Produk, Iklan Aktif, Pendapatan Iklan = activeAds × Rp15.000) with consistent icon-in-ring pattern, staggered animation
+   237→  - Overview tab: Pending alert card with amber gradient background, AlertTriangle icon in ring, "Review Sekarang" CTA
+   238→  - Iklan Sorot tab: Filter tabs (Semua, Pending, Aktif, Ditolak) styled as pill buttons with active count badge; replaced Select dropdown
+   239→  - Iklan Sorot tab: Desktop: polished table with muted header row, hover effects; Mobile: card list layout with condensed info and action buttons
+   240→  - Iklan Sorot tab: Status badges with icons (Clock, CheckCircle2, XCircle) and matching colors
+   241→  - Iklan Sorot tab: Toast notifications on approve/reject/deactivate actions
+   242→  - Products tab: Desktop table with cleaner columns; Mobile card list layout for responsive view
+   243→  - Suppliers tab: Changed from table to card grid (1/2/3 columns responsive); each card shows Store icon, company name, email, city, phone, verification badge, product count, join date, and Verifikasi/Cabut toggle button
+   244→  - Suppliers tab: Added verification toggle with AlertDialog confirmation and toast feedback
+   245→  - Categories tab: Grid cards with inline editing (name + description inputs, Save/Cancel buttons), product count, icon display
+   246→  - Categories tab: Added toggle active/inactive with AlertDialog confirmation and toast feedback
+   247→  - All tabs: Framer Motion AnimatePresence animations, consistent tab styling matching supplier dashboard
+   248→  - Added Skeleton import (was missing, caught by lint)
+   249→  - All existing functionality preserved (API calls, data fetching, props interface)
+   250→
+   251→Stage Summary:
+   252→- Both dashboards now have professional gradient header bars, Framer Motion tab-switch animations, and consistent emerald-themed active tab styling
+   253→- Supplier Dashboard features image placeholders on products, visual timeline on ads, CSS bar chart for analytics, and relative time formatting
+   254→- Admin Dashboard features filter tabs for ads, mobile card lists for responsive views, supplier cards with verification toggle, category cards with inline editing and active toggle
+   255→- All API routes and data fetching logic remain unchanged
+   256→- ESLint passes with 0 errors, dev server compiles successfully
+   257→---
+   258→## Current Project Status Description/Assessment
+   259→
+   260→VestaGrosir MVP Phase 2 is COMPLETE. The application has evolved from a basic directory to a polished, feature-rich platform:
+   261→
+   262→**Public (Buyer-Facing) Homepage (8 sections):**
+   263→1. Hero Section — Animated gradient background, 6 floating food icons, pulsing search glow, shimmer trust indicators, 3-layer wave
+   264→2. Category Grid — 12 categories with color-coded accents, product count badges, click-to-filter-search integration
+   265→3. Iklan Sorot Carousel — Glassmorphism cards, progress bar, hover arrows, "Lihat Detail" deep link into product modal
+   266→4. Product Search — Debounced search, category/city/halal/bpom/sort filters, "Muat Lebih Banyak" pagination, category-specific gradient card images, left-border hover accent
+   267→5. Product Detail Modal — Category icon with float animation, share button, pulse WhatsApp CTA, "Terdaftar sejak" date, prominent view counter, supplier link
+   268→6. About Section — Animated counting numbers, breathing step badges, animated gradient CTA border, wave divider
+   269→7. Testimonials Section — 4 Indonesian F&B testimonials with star ratings, staggered animations
+   270→8. FAQ Section — 6 expandable FAQ items with accordion, HelpCircle icons
+   271→
+   272→**Supplier Features:**
+   273→- Registration page with 3-section form, validation, toast notification
+   274→- Dashboard with gradient header, 4 tabs (Overview/Products/Iklan Sorot/Analytics)
+   275→- CSS bar chart for click analytics, relative timestamps, visual timeline for ads
+   276→
+   277→**Admin Features:**
+   278→- Dashboard with dark gradient header, 5 tabs (Overview/Iklan Sorot/Products/Suppliers/Categories)
+   279→- Pill-style filter tabs for ad management, AlertDialog confirmations
+   280→- Supplier verification toggle, category inline editing
+   281→
+   282→## Completed Modifications/Verification Results
+   283→
+   284→### This Session's Changes:
+   285→1. **BUG FIX: Category→Search Filter** — Category grid clicks now properly filter the search section via direct state coordination (categorySlug state in home-page-client → initialCategorySlug prop on SearchSection). Verified: "Bahan Tepung" click shows "Menampilkan 4 dari 4 produk" with correct products.
+   286→2. **BUG FIX: Navbar subtitle** — Fixed "ADMIN DASHBOARD" showing on supplier-register page. Now correctly shows "DAFTAR SUPPLIER" for register, "Dashboard — {name}" for supplier, "Admin Dashboard" for admin.
+   287→3. **BUG FIX: useRef import** — Added missing `useRef` import in search-section.tsx that caused 500 error.
+   288→4. **NEW: Testimonials Section** — 4 testimonial cards with star ratings, Framer Motion animations, responsive layout
+   289→5. **NEW: FAQ Section** — 6 FAQ accordion items covering all common questions
+   290→6. **NEW: Dashboard Polish** — Gradient headers, Framer Motion tab animations, visual analytics, mobile-responsive card layouts, inline editing for categories, AlertDialog confirmations
+   291→7. **STYLING: Category-specific gradients** — 12 unique gradient colors for product card image placeholders
+   292→8. **STYLING: Animated counters** — Scroll-triggered counting animation in About section stats
+   293→9. **STYLING: Floating icons** — 6 SVG food icons drifting across hero background
+   294→10. **STYLING: Search pulse glow** — Green glow animation on search bar focus
+   295→11. **STYLING: Glassmorphism ads** — Highlight ad cards with backdrop-blur, inner glow, hover scale
+   296→12. **STYLING: Product modal** — Category icon, share button, pulse WhatsApp CTA, spring open animation
+   297→
+   298→### QA Results:
+   299→- Desktop (1280x720): All sections render correctly, no console errors
+   300→- Mobile (390x844): Responsive layout verified, hamburger menu works, no console errors
+   301→- Category→Search: Properly filters to 4 tepung products with "Bahan Tepung" filter badge
+   302→- Product Modal: Shows all new features (view count, listing date, share, supplier link)
+   303→- Supplier Dashboard: Loads with styled header and tab animations, no errors
+   304→- Supplier Registration: Form renders with all fields and validation
+   305→- All ESLint checks pass: 0 errors, 0 warnings
+   306→
+   307→## Unresolved Issues/Risks & Next Phase Recommendations
+   308→
+   309→1. **No real authentication** — Password checking is skipped. Next phase: implement proper password hashing + JWT or NextAuth.
+   310→2. **No image upload** — All images are gradient placeholders. Next phase: add local file upload with `/api/upload` endpoint.
+   311→3. **No real payment for Iklan Sorot** — QR code is a placeholder. Next phase: integrate payment gateway (Midtrans/Xendit).
+   312→4. **Iklan Sorot auto-expiration** — Active ads should auto-expire. Needs a cron job checking `expiresAt`.
+   313→5. **SEO optimization** — Add proper meta tags per page, Open Graph images, structured data (JSON-LD).
+   314→6. **Performance** — Add image lazy loading, code splitting for dashboard components, service worker for PWA.
+   315→7. **Form submission to DB** — Supplier registration form shows toast but doesn't save to database. Next phase: create `/api/supplier/register` endpoint.
+   316→8. **Product CRUD for suppliers** — Suppliers can view products but can't add/edit/delete. Next phase: add product management API.
+   317→9. **Notification system** — No real-time notifications for suppliers (ad approved/rejected). Next phase: WebSocket or polling.
+   318→
+   319→---
+   320→Task ID: 5,7
+   321→Agent: Recently Viewed Products + WhatsApp Floating Button
+   322→Task: Add "Produk Terakhir Dilihat" section and WhatsApp FAB to homepage
+   323→
+   324→Work Log:
+   325→- Created `src/hooks/use-recently-viewed.ts` — custom hook with localStorage persistence (max 8 items), `RecentlyViewedItem` interface, `addRecent()` and `getRecent()` functions, lazy initializer for useState to avoid lint warning
+   326→- Created `src/components/homepage/recently-viewed-section.tsx`:
+   327→  - Section with `id="recently-viewed"`, Clock icon header, "Produk Terakhir Dilihat" title with "Barang yang Anda lihat baru-baru ini" subtitle
+   328→  - Conditionally rendered only when items exist (returns null if empty)
+   329→  - Horizontal scrollable row with snap-x snap-mandatory, custom scrollbar (hidden on mobile, thin on desktop)
+   330→  - Compact product cards (~180-200px wide) with category-specific gradient, category badge, product name (line-clamp-1), price in bold emerald, city with MapPin icon
+   331→  - "Lihat Semua" dashed card at end that scrolls to search section
+   332→  - Framer Motion entrance animations on section header and cards
+   333→- Updated `src/components/homepage/product-detail-modal.tsx`:
+   334→  - Imported `useRecentlyViewed` hook
+   335→  - On successful product fetch, calls `addRecent()` with product id, name, slug, price, unit, city, and category
+   336→- Created `src/components/layout/whatsapp-fab.tsx`:
+   337→  - Floating green WhatsApp button (bottom-right, positioned at `right-[4.5rem]` to avoid overlapping BackToTop)
+   338→  - Only visible when scrolled past 400px (same pattern as BackToTop)
+   339→  - Official WhatsApp SVG icon inside `#25D366` green circle with shadow
+   340→  - `animate-ping` pulsing green ring behind button
+   341→  - Framer Motion slide-up + fade-in on appear, slide-down + fade-out on hide
+   342→  - Tooltip "Chat WhatsApp" on hover (desktop only)
+   343→  - Opens `wa.me/628123456789` with pre-filled inquiry text
+   344→- Updated `src/components/homepage/home-page-client.tsx`:
+   345→  - Added imports for `RecentlyViewedSection` and `WhatsAppFAB`
+   346→  - Placed `RecentlyViewedSection` between `SearchSection` and `AboutSection`
+   347→  - Placed `WhatsAppFAB` before `BackToTop` (both are fixed-position floating buttons)
+   348→
+   349→Stage Summary:
+   350→- Recently Viewed Products section shows horizontal scrollable cards of previously viewed products (max 8, stored in localStorage)
+   351→- Section auto-hides when no recently viewed items exist
+   352→- Product detail modal now tracks views automatically
+   353→- WhatsApp floating action button appears on scroll with pulsing animation, positioned to the left of BackToTop
+   354→- All components use Framer Motion animations and follow existing design patterns (vesta-emerald colors, Card/Badge components, category gradients)
+   355→- ESLint passes with 0 errors, dev server compiles successfully
+   356→
+   357→---
+   358→Task ID: 3-4
+   359→Agent: Supplier Product Management + Registration API
+   360→Task: Create supplier product CRUD API, registration API, and update dashboard UI with product management
+   361→
+   362→Work Log:
+   363→- **Prisma Schema Update**: Added `whatsapp` field to User model for supplier registration WhatsApp number storage
+   364→- **POST /api/supplier/products** (`src/app/api/supplier/products/route.ts`):
+   365→  - Reads `X-Supplier-Id` header for supplier authentication
+   366→  - Validates required fields: name, categoryId, whatsapp (must start with 08)
+   367→  - Verifies supplier exists and category is active
+   368→  - Generates unique slug from product name with random suffix
+   369→  - Returns created product with category relation
+   370→- **PUT /api/supplier/products/[id]** (`src/app/api/supplier/products/[id]/route.ts`):
+   371→  - Partial update — only sends fields that are provided
+   372→  - Verifies product ownership (supplierId match)
+   373→  - Regenerates slug if name changed
+   374→  - Validates category if categoryId is being changed
+   375→  - Returns updated product with category relation
+   376→- **DELETE /api/supplier/products/[id]** (same file):
+   377→  - Soft delete (sets isActive = false)
+   378→  - Verifies product ownership
+   379→  - Returns success message
+   380→- **POST /api/supplier/register** (`src/app/api/supplier/register/route.ts`):
+   381→  - Validates: companyName, contactName, email (valid format), whatsapp (starts with 08), city
+   382→  - Checks for duplicate email (returns 409 Conflict with specific email error)
+   383→  - Creates User with role "supplier", isVerified = false
+   384→  - Returns success message and user id/email
+   385→- **Supplier Dashboard Products Tab** (`src/components/dashboard/supplier-dashboard.tsx`):
+   386→  - Added `Pencil` and `Trash2` icons from lucide-react, `Dialog` + `AlertDialog` + `Input` + `Label` + `Textarea` + `Checkbox` from shadcn/ui, `Loader2` for loading states
+   387→  - Added `categories` state fetched from /api/categories on mount
+   388→  - Added `supplierHeaders()` helper returning Content-Type + X-Supplier-Id headers
+   389→  - "Tambah Produk" button now opens a Dialog modal with full product form
+   390→  - Product form includes: name, description (textarea), category (Select from API), city (Jabodetabek), price, unit, moq, whatsapp, phone, website, imageUrl, isHalal (checkbox), isBpom (checkbox)
+   391→  - Inline validation errors on name, category, whatsapp, price, moq
+   392→  - Loading state with Loader2 spinner on submit button
+   393→  - Edit button (Pencil icon) on each product card opens same modal pre-filled with product data
+   394→  - Delete button (Trash2 icon) on each product card opens AlertDialog confirmation
+   395→  - Empty state now has its own "Tambah Produk" button
+   396→  - Each product card has a right-aligned action button group (edit + delete)
+   397→- **Supplier Registration Form** (`src/components/dashboard/supplier-register.tsx`):
+   398→  - Replaced simulated setTimeout API call with actual fetch to /api/supplier/register
+   399→  - On success: shows toast with server message, immediately calls onBack()
+   400→  - On failure (e.g. email exists): displays server-returned errors under relevant fields, shows error toast
+   401→
+   402→Stage Summary:
+   403→- Full supplier product CRUD is now functional via 3 API endpoints (POST/PUT/DELETE)
+   404→- Supplier registration now persists to the database with email uniqueness check
+   405→- Dashboard Products tab provides complete add/edit/delete UX with modals, validation, and loading states
+   406→- Product form uses categories fetched from the database via /api/categories
+   407→- All API endpoints use X-Supplier-Id header for MVP authentication
+   408→- ESLint passes with 0 errors, dev server compiles successfully
+   409→
+   410→---
+   411→Task ID: 6,8
+   412→Agent: Homepage Styling Polish + Scroll Reveal Animations
+   413→Task: Add scroll-triggered reveal animations, polish hero/category/search/about/footer for premium feel
+   414→
+   415→Work Log:
+   416→- **Created `src/components/ui/reveal-on-scroll.tsx`**:
+   417→  - Framer Motion wrapper with `whileInView` for scroll-triggered fade+slide animations
+   418→  - Supports 4 directions (up/down/left/right) with configurable delay
+   419→  - Custom cubic-bezier easing `[0.21, 0.47, 0.32, 0.98]`, `-80px` margin viewport
+   420→- **Category Grid** (`category-grid.tsx`):
+   421→  - Wrapped section header in `<RevealOnScroll>`
+   422→  - Accent stripe widens on hover (`h-[3px] → h-[4px]`, `inset-x-0 → inset-x-[-2px]`) with `transition-all duration-300`
+   423→  - Icon container now has `group-hover:rotate-3` for subtle rotation on hover
+   424→  - Added `active:scale-[0.97] sm:active:scale-100` for haptic-like press feedback on mobile
+   425→  - Changed `transition-shadow` to `transition-all` for comprehensive hover transitions
+   426→- **Highlight Ads Banner** (`highlight-ads-banner.tsx`):
+   427→  - Wrapped entire carousel area (including progress bar and dots) in `<RevealOnScroll>`
+   428→- **Search Section** (`search-section.tsx`):
+   429→  - Wrapped entire `<section>` in `<RevealOnScroll>`
+   430→  - Added shimmer/shine effect on card hover: absolute gradient overlay that slides from left to right (`-translate-x-full → translate-x-full`, 700ms)
+   431→  - Price made more prominent: `text-base → text-lg`, added `px-2 py-0.5 -ml-2 rounded-md bg-vesta-emerald/8` background highlight
+   432→  - "Lihat Detail" button now smoothly transitions: `bg-vesta-emerald/10 text-vesta-emerald` default → `bg-vesta-emerald text-white` on card hover via `group-hover:` classes
+   433→  - Card already had `transition-all duration-300` — kept consistent
+   434→- **Hero Section** (`hero-section.tsx`):
+   435→  - Title: `text-2xl sm:text-4xl lg:text-5xl` (was `text-3xl sm:text-4xl`) — smaller on very small screens
+   436→  - Subheading: `text-sm sm:text-base lg:text-lg` with `px-1` for better mobile spacing
+   437→  - Badge: `text-xs sm:text-sm`, `px-3 sm:px-4`, `py-1.5 sm:py-2` for better mobile sizing
+   438→  - Search bar: `h-11 sm:h-12` for better mobile touch target; placeholder shortened to "Cari bahan baku..."
+   439→  - Search button: `px-3 sm:px-6` for mobile-friendly size
+   440→  - Trust indicators: already 2x2 on mobile, tightened to `gap-2.5 sm:gap-4`, `px-2.5 sm:px-4`
+   441→  - Added `pb-24 sm:pb-32` to content wrapper for bottom padding before wave
+   442→- **About Section** (`about-section.tsx`):
+   443→  - Step connector lines: changed from `border-vesta-sage/50` to `border-vesta-emerald/30` for better visibility
+   444→  - Stat cards: added `hover:shadow-xl hover:scale-105` for prominent hover effect
+   445→  - CTA gradient border: slowed animation from 4s to 6s for smoother cycling
+   446→  - "Rp15.000/hari" text: made `text-lg` for prominence, enhanced glow with larger `textShadow` values
+   447→  - Wrapped stats, how-it-works, and CTA blocks in `<RevealOnScroll>` with staggered delays
+   448→- **Testimonials Section** (`testimonials-section.tsx`):
+   449→  - Wrapped testimonial cards grid in `<RevealOnScroll delay={0.1}>`
+   450→- **FAQ Section** (`faq-section.tsx`):
+   451→  - Wrapped accordion container in `<RevealOnScroll delay={0.15}>`
+   452→- **Footer** (`footer.tsx`):
+   453→  - Added hover underline animation on all footer links: `relative after:absolute after:bottom-[-2px] after:w-0 after:h-[1.5px] after:bg-vesta-amber after:transition-all after:duration-300 hover:after:w-full` — expands from center
+   454→  - Added top gradient glow line: `<div>` with `h-px bg-gradient-to-r from-transparent via-vesta-amber/50 to-transparent`
+   455→  - Trust badge: slightly larger padding (`px-3.5 py-2.5`), icon `h-6 w-6` (was `h-5 w-5`)
+   456→
+   457→Stage Summary:
+   458→- All 6 homepage sections now have scroll-triggered reveal animations via RevealOnScroll wrapper
+   459→- Hero section optimized for very small screens (text-2xl, h-11 search bar, shorter placeholder)
+   460→- Category cards have richer hover feedback (stripe width, icon rotation, active press)
+   461→- Product cards have shimmer overlay, prominent price highlight, smooth button color change
+   462→- About section has more visible step connectors, enhanced stat card hover, smoother gradient border, glowing price
+   463→- Footer links have center-expanding amber underline on hover, gradient top line, larger trust badge
+   464→- ESLint passes with 0 errors, dev server compiles successfully
+   465→
+   466→---
+   467→Task ID: 3-4
+   468→Agent: Supplier Product CRUD + Registration API
+   469→
+   470→Work Log:
+   471→- Created POST /api/supplier/products — product creation with X-Supplier-Id header auth, validation, auto-slug generation
+   472→- Created PUT /api/supplier/products/[id] — partial update, ownership verification, slug regeneration
+   473→- Created DELETE /api/supplier/products/[id] — soft delete (isActive=false), ownership verification
+   474→- Created POST /api/supplier/register — validates required fields, checks email uniqueness (409), creates User with role "supplier"
+   475→- Updated supplier-dashboard.tsx Products tab with: "Tambah Produk" button opening Dialog modal, full product form (name, description, category Select, city, price, unit, MOQ, whatsapp, phone, website, Halal/BPOM checkboxes), Edit (Pencil) and Delete (Trash2) buttons with AlertDialog confirmation
+   476→- Updated supplier-register.tsx to call real /api/supplier/register endpoint instead of setTimeout
+   477→- Created supplierHeaders() helper for X-Supplier-Id authentication
+   478→- All toast notifications on success/error
+   479→
+   480→Stage Summary:
+   481→- Suppliers can now add, edit, and delete products from their dashboard
+   482→- Registration form persists data to database
+   483→- Full CRUD lifecycle with inline validation and loading states
+   484→
+   485→---
+   486→Task ID: 5,7
+   487→Agent: Recently Viewed + WhatsApp FAB
+   488→
+   489→Work Log:
+   490→- Created /home/z/my-project/src/hooks/use-recently-viewed.ts — custom hook with getRecent() (reads localStorage) and addRecent() (writes to localStorage, max 8 items)
+   491→- Created /home/z/my-project/src/components/homepage/recently-viewed-section.tsx — horizontal scrollable section with Clock icon header, compact 180px cards with category gradients, "Lihat Semua" link, auto-hides when empty
+   492→- Updated product-detail-modal.tsx to call addRecent() when a product is loaded successfully
+   493→- Updated home-page-client.tsx to include RecentlyViewedSection and WhatsAppFAB
+   494→- Created /home/z/my-project/src/components/layout/whatsapp-fab.tsx — floating green button at bottom-6 right-[4.5rem] with pulse ring, Framer Motion animations, WhatsApp SVG icon, desktop tooltip
+   495→- Fixed BUG: useRecentlyViewed() returns stale React state — changed component to use getRecent() directly for null check
+   496→- Fixed BUG: unused Search import in recently-viewed-section.tsx
+   497→- Fixed BUG: mobile filter button had empty icon — changed to show "Filter" text label with larger touch target
+   498→
+   499→Stage Summary:
+   500→- Recently viewed products persist in localStorage across sessions
+   501→- WhatsApp FAB provides quick contact access on desktop and mobile
+   502→- Both features are purely client-side with no backend dependency
+   503→
+   504→---
+   505→Task ID: 6,8
+   506→Agent: Homepage Styling Polish + Scroll Reveal
+   507→
+   508→Work Log:
+   509→- Created /home/z/my-project/src/components/ui/reveal-on-scroll.tsx — Framer Motion wrapper with whileInView, 4 directional support, spring easing
+   510→- Wrapped all homepage sections with RevealOnScroll: category grid header, highlight ads carousel, search section, about stats/steps/CTA, testimonials grid, FAQ accordion
+   511→- Hero mobile: title text-2xl, search placeholder shortened, trust indicator padding tightened
+   512→- Category grid: accent stripe widens on hover (3px→4px), icon rotates group-hover:rotate-3, mobile press:active:scale-[0.97]
+   513→- Product cards: shimmer gradient overlay on hover (700ms slide), price gets emerald bg highlight on hover, Lihat Detail button transitions from outlined to filled
+   514→- About section: step connector border-vesta-emerald/30, stat cards hover:shadow-xl hover:scale-105, gradient border slowed to 6s, Rp15.000/hari enhanced glow
+   515→- Footer: all links get center-expanding amber underline on hover, top gradient glow line, larger trust badge
+   516→
+   517→Stage Summary:
+   518→- All sections now have smooth scroll-triggered entrance animations
+   519→- Interactive elements have more responsive hover/active states
+   520→- Visual polish across hero, categories, search, about, testimonials, FAQ, and footer
+   521→
+   522→## Current Project Status Description/Assessment
+   523→
+   524→VestaGrosir MVP Phase 2 COMPLETE — a polished, feature-rich B2B F&B directory platform.
+   525→
+   526→**Public Homepage (10 sections):**
+   527→1. Hero — Animated gradient, 6 floating food icons, pulsing search glow, shimmer trust indicators, 3-layer wave
+   528→2. Category Grid — 12 categories with color-coded accents, click-to-filter-search integration, hover effects
+   529→3. Iklan Sorot — Glassmorphism cards, progress bar, hover arrows, "Lihat Detail" deep link
+   530→4. Product Search — Debounced search, 5 filters, "Muat Lebih Banyak" pagination, category-specific gradients
+   531→5. Product Detail Modal — Category icon, share button, pulse CTA, listing date, supplier link
+   532→6. About — Animated counters, breathing step badges, animated gradient CTA border
+   533→7. Testimonials — 4 F&B testimonials with star ratings
+   534→8. FAQ — 6 expandable FAQ accordion items
+   535→9. Recently Viewed — Horizontal scrollable cards from localStorage
+   536→10. WhatsApp FAB — Floating green button with pulse ring
+   537→
+   538→**Supplier Features:**
+   539→- Registration form (persists to DB)
+   540→- Dashboard with product CRUD (add/edit/delete products)
+   541→- Iklan Sorot management
+   542→- Analytics with CSS bar chart
+   543→- Quick-login demo accounts
+   544→
+   545→**Admin Features:**
+   546→- Dashboard with ad management, supplier management, category management
+   547→- AlertDialog confirmations for destructive actions
+   548→
+   549→## Completed Modifications/Verification Results
+   550→
+   551→### Bugs Fixed This Session:
+   552→1. **Category→Search filter** — Added direct state coordination (categorySlug state → initialCategorySlug prop) instead of URL hash
+   553→2. **Navbar subtitle** — Fixed showing "ADMIN DASHBOARD" on register page
+   554→3. **useRef import** — Added missing import in search-section.tsx
+   555→4. **Mobile filter button** — Was empty icon, now shows "Filter" text label
+   556→5. **Recently Viewed not showing** — Fixed stale React state by using getRecent() directly from localStorage
+   557→6. **Unused imports** — Cleaned up Search and Package imports in recently-viewed-section
+   558→
+   559→### QA Results:
+   560→- Desktop (1280x720): All 10 sections render, 0 console errors
+   561→- Mobile (390x844): Responsive layout verified, hamburger menu works
+   562→- Category click properly filters search ("Menampilkan 4 dari 4 produk" for Bahan Tepung)
+   563→- Product Modal: All features verified (view count, share, listing date, supplier link)
+   564→- Supplier Dashboard: Product CRUD works (add/edit/delete)
+   565→- All ESLint checks pass: 0 errors, 0 warnings
+   566→
+   567→## Unresolved Issues/Risks & Next Phase Recommendations
+   568→
+   569→1. **PWA / Service Worker** — No offline support yet. Next: add manifest.json, service worker, and offline fallback page.
+   570→2. **Real authentication** — Password checking is skipped. Next: implement NextAuth.js with credential provider.
+   571→3. **Image upload** — All images are gradient placeholders. Next: add /api/upload endpoint with local file storage.
+   572→4. **Iklan Sorot auto-expiration** — No cron job to check `expiresAt`. Next: add API route or middleware.
+   573→5. **SEO** — Missing structured data (JSON-LD), Open Graph images. Next: add meta tags per view.
+   574→6. **Performance** — Consider code splitting for dashboard components.
+   575→7. **Notification system** — Suppliers don't get notified when ads are approved/rejected.
+   576→8. **Mobile dashboard testing** — Dashboards work on mobile but haven't been thoroughly tested.
+   577→9. **Form validation** — Supplier registration validates on client, but API also validates. Could add server-side zod schema validation.
+   578→
+   579→---
+   580→Task ID: 5
+   581→Agent: API Developer
+   582→Task: Create Supplier Profile Edit and Product Inquiry API routes
+   583→
+   584→Work Log:
+   585→- Created PUT /api/supplier/profile for supplier profile update
+   586→- Created POST /api/inquiries for buyer product inquiries
+   587→- Created GET /api/supplier/inquiries for supplier to view inquiries
+   588→- Created PUT /api/supplier/inquiries/[id] for mark-read and reply
+   589→- Created GET /api/admin/inquiries for admin to view all inquiries
+   590→
+   591→Stage Summary:
+   592→- 5 new API endpoints created for profile management and inquiry system
+   593→- ESLint passes with 0 errors
+   594→
+   595→---
+   596→Task ID: 8
+   597→Agent: Styling Developer
+   598→Task: Navbar scroll shrink, loading skeletons, and micro-interactions polish
+   599→
+   600→Work Log:
+   601→- Enhanced navbar with scroll-triggered shrink effect (h-16→h-12, logo shrinks, subtitle hides)
+   602→- Changed scroll threshold from 10px to 80px for shrink trigger
+   603→- Created src/app/loading.tsx with branded loading spinner
+   604→- Created src/components/homepage/home-skeleton.tsx with Hero/Category/Product skeleton components
+   605→- Added hover:translate-y-[-2px] lift effect on category cards
+   606→- Added active:scale-95 on hero search button
+   607→- Added hover glow effect on "Daftar Supplier Gratis" CTA button in about section
+   608→
+   609→Stage Summary:
+   610→- Navbar now dynamically shrinks on scroll for more content space
+   611→- Loading skeleton components ready for future Suspense integration
+   612→- Category cards have lift hover effect
+   613→- ESLint passes with 0 errors
+   614→
+   615→
+   616→---
+   617→Task ID: 6
+   618→Agent: Dashboard Feature Developer
+   619→Task: Add Profile Edit and Inquiry Inbox tabs to Supplier Dashboard
+   620→
+   621→Work Log:
+   622→- Added "Profil" tab with profile form, verification badge, and save functionality
+   623→- Added "Pesan" tab with inbox-style inquiry list, unread indicators, and reply dialog
+   624→- Profile fetches from /api/supplier/profile, saves via PUT /api/supplier/profile
+   625→- Inquiries fetches from /api/supplier/inquiries, replies via PUT /api/supplier/inquiries/[id]
+   626→- Created /api/supplier/inquiries/route.ts (GET - list inquiries with unread count)
+   627→- Created /api/supplier/inquiries/[id]/route.ts (PUT - mark read, send reply)
+   628→- Added SupplierProfile and Inquiry interfaces, profile/inquiry state and handlers
+   629→- Added inquiry detail Dialog with buyer info, message, existing reply, and reply form
+   630→- Added unread count badge on "Pesan" tab trigger
+   631→- Profile tab shows verification status badge, join date, product count, and total views
+   632→- Email field is read-only/disabled in profile form
+   633→
+   634→Stage Summary:
+   635→- Supplier dashboard now has 6 tabs: Ringkasan, Profil, Produk, Iklan Sorot, Analitik, Pesan
+   636→- Full profile management and buyer inquiry workflow implemented
+   637→- ESLint passes with 0 errors
+   638→
+   639→---
+   640→Task ID: 7
+   641→Agent: Main Developer
+   642→Task: Product Inquiry UI + Admin Inquiry Tab + Navbar Polish + Skeletons
+   643→
+   644→Work Log:
+   645→- Added collapsible "Kirim Pesan ke Supplier" inquiry form to product-detail-modal.tsx
+   646→  - Form fields: Nama (optional), No. HP (optional), Email (optional), Pesan (required)
+   647→  - Submit sends POST /api/inquiries, shows toast on success, collapses form
+   648→  - Framer Motion expand/collapse animation on the section
+   649→  - Send button with Loader2 spinner during submission
+   650→- Added "Pesan Masuk" (Inquiries) tab to admin-dashboard.tsx
+   651→  - 6 tabs now: Overview, Iklan Sorot, Produk, Supplier, Kategori, Pesan Masuk
+   652→  - Stats cards: Total Pesan, Belum Dibaca counts
+   653→  - Filter pills: Semua / Belum Dibaca
+   654→  - Inbox-style card list with blue dot for unread, gray for read, "Dibalas" badge for replied
+   655→  - Click opens read-only detail dialog with buyer info, message, and reply
+   656→  - Skeleton loading state, empty state with Inbox icon
+   657→  - InquiryItem interface, fetchInquiries callback, getRelativeTimeAgo utility
+   658→- Added InquiryItem interface and getRelativeTimeAgo helper to admin dashboard
+   659→- Added Prisma Inquiry model (id, productId, supplierId, buyerName, buyerPhone, buyerEmail, message, isRead, repliedAt, reply)
+   660→- Pushed schema to DB, regenerated Prisma Client
+   661→- Previous agents created 5 API routes (supplier profile, inquiries CRUD, admin inquiries)
+   662→- Previous agents added "Profil" and "Pesan" tabs to supplier dashboard
+   663→- Previous agents added navbar scroll shrink (h-16→h-12 at 80px threshold), loading.tsx, home-skeleton.tsx, category card lift effect
+   664→
+   665→Stage Summary:
+   666→- Complete buyer-to-supplier inquiry system: buyer submits from product modal → supplier reads/replies from dashboard → admin monitors all
+   667→- Admin dashboard has 6 functional tabs with consistent styling
+   668→- Supplier dashboard has 6 functional tabs including profile edit and inbox
+   669→- Navbar dynamically shrinks on scroll for more content space
+   670→- Loading skeleton components ready for future Suspense integration
+   671→- ESLint passes with 0 errors
+   672→
+   673→---
+   674→## Current Project Status Description/Assessment
+   675→
+   676→VestaGrosir MVP Phase 3 COMPLETE — a comprehensive B2B F&B directory platform with buyer-seller communication.
+   677→
+   678→**Public Homepage (10 sections):**
+   679→1. Hero — Animated gradient, 6 floating food icons, pulsing search glow, shimmer trust indicators, 3-layer wave
+   680→2. Category Grid — 12 categories with color-coded accents, click-to-filter, hover lift effect
+   681→3. Iklan Sorot — Glassmorphism cards, progress bar, hover arrows, "Lihat Detail" deep link
+   682→4. Product Search — Debounced search, 5 filters, "Muat Lebih Banyak" pagination, category-specific gradients, shimmer hover
+   683→5. Product Detail Modal — Category icon, share button, pulse CTA, listing date, **inquiry form**, supplier link
+   684→6. Recently Viewed — Horizontal scrollable cards from localStorage
+   685→7. About — Animated counters, breathing step badges, animated gradient CTA border
+   686→8. Testimonials — 4 F&B testimonials with star ratings
+   687→9. FAQ — 6 expandable FAQ accordion items
+   688→10. WhatsApp FAB + BackToTop — Floating green button with pulse ring
+   689→
+   690→**Supplier Features (6 tabs):**
+   691→- Ringkasan (Overview) — Stats, recent activity
+   692→- **Profil (NEW)** — Edit company info, verification badge, join date
+   693→- Produk (Products) — Full CRUD (add/edit/delete)
+   694→- Iklan Sorot — Submit and manage highlight ads
+   695→- Analitik — CSS bar chart, click stats
+   696→- **Pesan (NEW)** — Inbox with unread indicators, reply dialog
+   697→
+   698→**Admin Features (6 tabs):**
+   699→- Overview — Stats with pending alert
+   700→- Iklan Sorot — Approve/reject/deactivate ads
+   701→- Products — View all products
+   702→- Suppliers — Card grid with verification toggle
+   703→- Categories — Inline editing, active/inactive toggle
+   704→- **Pesan Masuk (NEW)** — View all buyer inquiries across all suppliers
+   705→
+   706→**Styling Enhancements:**
+   707→- Navbar scroll shrink effect (h-16→h-12 at 80px scroll threshold)
+   708→- Loading skeleton components (Hero, CategoryGrid, ProductGrid)
+   709→- Category cards hover lift effect (translate-y-[-2px])
+   710→- Hero search button active:scale-95 press feedback
+   711→- About CTA button hover glow effect
+   712→
+   713→**API Endpoints (19 total):**
+   714→- Public: /api/categories, /api/products, /api/products/[slug], /api/highlight-ads, /api/analytics, /api/inquiries
+   715→- Supplier: /api/supplier/login, /api/supplier/profile, /api/supplier/analytics, /api/supplier/highlight-ads, /api/supplier/products, /api/supplier/products/[id], /api/supplier/inquiries, /api/supplier/inquiries/[id], /api/supplier/register
+   716→- Admin: /api/admin/login, /api/admin/highlight-ads, /api/admin/highlight-ads/[id], /api/admin/products, /api/admin/users, /api/admin/categories, /api/admin/inquiries
+   717→
+   718→## Completed Modifications/Verification Results
+   719→
+   720→### New Features This Session:
+   721→1. **Product Inquiry System** — Full buyer→supplier→admin communication flow
+   722→2. **Supplier Profile Edit** — Edit company info from dashboard
+   723→3. **Supplier Inbox** — Read/reply to buyer inquiries
+   724→4. **Admin Inquiry Tab** — Monitor all inquiries platform-wide
+   725→5. **Navbar Scroll Shrink** — Dynamic height reduction on scroll
+   726→6. **Loading Skeletons** — Branded skeleton components
+   727→7. **Category Lift Effect** — Hover translate-y animation
+   728→
+   729→### QA Results:
+   730→- Desktop (1280x720): All sections render correctly, 0 console errors
+   731→- Mobile (390x844): Responsive layout verified, 0 console errors
+   732→- Product modal inquiry form renders correctly with expand/collapse
+   733→- ESLint passes with 0 errors across all files
+   734→
+   735→## Unresolved Issues/Risks & Next Phase Recommendations
+   736→
+   737→1. **Prisma Client Cache** — After schema changes, `prisma generate` + server restart needed. Consider adding a post-push hook.
+   738→2. **No real authentication** — Password checking skipped for MVP. Next: NextAuth.js with credential provider.
+   739→3. **No image upload** — All images are gradient placeholders. Next: local file upload with `/api/upload`.
+   740→4. **No real payment for Iklan Sorot** — QR code is placeholder. Next: Midtrans/Xendit integration.
+   741→5. **Iklan Sorot auto-expiration** — Active ads should auto-expire. Next: cron job or middleware check.
+   742→6. **SEO optimization** — Add meta tags, Open Graph images, JSON-LD structured data.
+   743→7. **Notification system** — Suppliers don't get notified when inquiries arrive. Next: WebSocket or polling.
+   744→8. **PWA** — No service worker or offline support. Next: manifest.json + service worker.
+   745→9. **Email notifications** — Registration confirmation, inquiry notifications. Next: email service integration.
+   746→10. **Admin product management** — Admin can view but not edit/delete products. Next: add CRUD.
+   747→
+   748→---
+   749→Task ID: 4
+   750→Agent: Main Developer
+   751→Task: Build Product Favorites System
+   752→
+   753→Work Log:
+   754→- Created src/hooks/use-favorites.ts: Custom hook with localStorage persistence (key: "vesta-favorites"), FavoriteItem interface, getFavorites/addFavorite/removeFavorite/isFavorite/toggleFavorite/clearFavorites functions, reactive favoriteCount state, max 20 items with dedup by id, cross-tab sync via storage event, same-tab sync via custom event
+   755→- Created src/components/homepage/favorites-section.tsx: Section with id="favorites", Heart icon header, "Produk Favorit" title with subtitle, horizontal scrollable row (same pattern as recently-viewed), returns null when empty, each card has category gradient/name/price/city/Heart fill remove button, "Hapus Semua" card at end with AlertDialog confirmation, Framer Motion entrance animations
+   756→- Updated src/components/homepage/search-section.tsx: Added Heart icon button (top-left of card image area, absolute positioned, z-20), filled red-500 when favorited, outline white/gray when not, uses isFavorite/toggleFavorite, motion whileTap scale animation on toggle, stops click propagation
+   757→- Updated src/components/homepage/product-detail-modal.tsx: Added Heart toggle button in top action row (before share button), same isFavorite/toggleFavorite logic, red-500 bg with white fill when favorited, "Disimpan" toast via sonner when adding
+   758→- Updated src/components/homepage/home-page-client.tsx: Imported FavoritesSection and placed it between RecentlyViewedSection and AboutSection, section shows/hides dynamically based on favorites state
+   759→- All lint errors resolved, all files compile successfully
+   760→

@@ -4,6 +4,8 @@ import "./globals.css";
 import { Toaster } from "@/components/ui/toaster";
 import { Navbar } from "@/components/layout/navbar";
 import { ConditionalFooter } from "@/components/layout/conditional-footer";
+import { CookieConsent } from "@/components/layout/cookie-consent";
+import { Toaster as SonnerToaster } from "@/components/ui/sonner";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -55,6 +57,8 @@ export default function RootLayout({
           <ConditionalFooter />
         </div>
         <Toaster />
+        <SonnerToaster position="top-right" richColors closeButton />
+        <CookieConsent />
       </body>
     </html>
   );

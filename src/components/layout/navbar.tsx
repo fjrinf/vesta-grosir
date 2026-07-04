@@ -25,6 +25,7 @@ export function Navbar() {
     { label: "Kategori", href: "#kategori" },
     { label: "Iklan Sorot", href: "#iklan-sorot" },
     { label: "Tentang", href: "#tentang" },
+    { label: "Keunggulan", href: "#keunggulan" },
     { label: "Testimoni", href: "#testimoni" },
   ] : [];
 

@@ -1,0 +1,782 @@
+     1→"use client";
+     2→
+     3→import { useState, useEffect, useCallback } from "react";
+     4→import {
+     5→  X,
+     6→  MapPin,
+     7→  Phone,
+     8→  Globe,
+     9→  ShieldCheck,
+    10→  Package,
+    11→  Tag,
+    12→  Hash,
+    13→  Eye,
+    14→  Building2,
+    15→  Share2,
+    16→  Clock,
+    17→  ArrowRight,
+    18→  MessageSquare,
+    19→  Send,
+    20→  ChevronDown,
+    21→  Loader2,
+    22→  Wheat,
+    23→  Candy,
+    24→  Droplets,
+    25→  Flame,
+    26→  Milk,
+    27→  Egg,
+    28→  Beef,
+    29→  Fish,
+    30→  Leaf,
+    31→  Cherry,
+    32→  PackageIcon,
+    33→  FlaskConical,
+    34→  type LucideIcon,
+    35→} from "lucide-react";
+    36→import { Button } from "@/components/ui/button";
+    37→import { Badge } from "@/components/ui/badge";
+    38→import { Separator } from "@/components/ui/separator";
+    39→import {
+    40→  Dialog,
+    41→  DialogContent,
+    42→  DialogTitle,
+    43→  DialogDescription,
+    44→} from "@/components/ui/dialog";
+    45→import { Skeleton } from "@/components/ui/skeleton";
+    46→import { Card, CardContent } from "@/components/ui/card";
+    47→import { Input } from "@/components/ui/input";
+    48→import { Label } from "@/components/ui/label";
+    49→import { Textarea } from "@/components/ui/textarea";
+    50→import { motion, AnimatePresence } from "framer-motion";
+    51→import { toast } from "sonner";
+    52→import { useRecentlyViewed } from "@/hooks/use-recently-viewed";
+    53→
+    54→// Category icon map (shared with category-grid)
+    55→const ICON_MAP: Record<string, LucideIcon> = {
+    56→  Wheat, Candy, Droplets, Flame, Milk, Egg, Beef,
+    57→  Fish, Leaf, Cherry, Package: PackageIcon, FlaskConical,
+    58→};
+    59→
+    60→// Category-specific gradient system
+    61→const CATEGORY_GRADIENTS: Record<string, { from: string; via: string; to: string; iconBg: string }> = {
+    62→  default: { from: "from-vesta-sage", via: "via-vesta-sage-light", to: "to-emerald-50", iconBg: "bg-white/70" },
+    63→};
+    64→
+    65→// Fallback icon
+    66→const FallbackIcon = PackageIcon;
+    67→
+    68→function getCategoryIcon(categorySlug: string): LucideIcon {
+    69→  // Try to match slug to icon name (e.g., "tepung" → "Wheat")
+    70→  const iconNames = Object.keys(ICON_MAP);
+    71→  for (const name of iconNames) {
+    72→    if (categorySlug.toLowerCase().includes(name.toLowerCase())) {
+    73→      return ICON_MAP[name];
+    74→    }
+    75→  }
+    76→  return FallbackIcon;
+    77→}
+    78→
+    79→function getRelativeTime(dateStr: string): string {
+    80→  const now = Date.now();
+    81→  const then = new Date(dateStr).getTime();
+    82→  const diffMs = now - then;
+    83→  const diffMinutes = Math.floor(diffMs / 60000);
+    84→  const diffHours = Math.floor(diffMs / 3600000);
+    85→  const diffDays = Math.floor(diffMs / 86400000);
+    86→  const diffWeeks = Math.floor(diffDays / 7);
+    87→  const diffMonths = Math.floor(diffDays / 30);
+    88→
+    89→  if (diffMinutes < 1) return "Baru saja";
+    90→  if (diffMinutes < 60) return `${diffMinutes} menit lalu`;
+    91→  if (diffHours < 24) return `${diffHours} jam lalu`;
+    92→  if (diffDays < 7) return `${diffDays} hari lalu`;
+    93→  if (diffWeeks < 5) return `${diffWeeks} minggu lalu`;
+    94→  if (diffMonths < 12) return `${diffMonths} bulan lalu`;
+    95→  return `${Math.floor(diffMonths / 12)} tahun lalu`;
+    96→}
+    97→
+    98→interface SupplierData {
+    99→  id: string;
+   100→  companyName: string | null;
+   101→  city: string | null;
+   102→  phone: string | null;
+   103→  website: string | null;
+   104→  isVerified: boolean;
+   105→}
+   106→
+   107→interface ProductData {
+   108→  id: string;
+   109→  supplierId: string;
+   110→  name: string;
+   111→  slug: string;
+   112→  description: string | null;
+   113→  categoryId: string;
+   114→  price: number | null;
+   115→  unit: string | null;
+   116→  moq: number | null;
+   117→  isHalal: boolean;
+   118→  isBpom: boolean;
+   119→  imageUrl: string | null;
+   120→  city: string | null;
+   121→  website: string | null;
+   122→  whatsapp: string | null;
+   123→  phone: string | null;
+   124→  views: number;
+   125→  isActive: boolean;
+   126→  createdAt: string;
+   127→  updatedAt: string;
+   128→  category: { name: string; slug: string };
+   129→  supplier: SupplierData;
+   130→}
+   131→
+   132→interface ProductDetailModalProps {
+   133→  productSlug: string | null;
+   134→  onClose: () => void;
+   135→}
+   136→
+   137→function formatPrice(price: number | null): string | null {
+   138→  if (!price) return null;
+   139→  return new Intl.NumberFormat("id-ID", {
+   140→    style: "currency",
+   141→    currency: "IDR",
+   142→    minimumFractionDigits: 0,
+   143→    maximumFractionDigits: 0,
+   144→  }).format(price);
+   145→}
+   146→
+   147→function LoadingSkeleton() {
+   148→  return (
+   149→    <div className="space-y-5">
+   150→      <Skeleton className="h-48 w-full rounded-xl" />
+   151→      <div className="space-y-2">
+   152→        <div className="flex gap-2">
+   153→          <Skeleton className="h-5 w-20 rounded-full" />
+   154→          <Skeleton className="h-5 w-14 rounded-full" />
+   155→        </div>
+   156→        <Skeleton className="h-6 w-3/4" />
+   157→      </div>
+   158→      <Skeleton className="h-16 w-full" />
+   159→      <div className="grid grid-cols-2 gap-3">
+   160→        {Array.from({ length: 5 }).map((_, i) => (
+   161→          <Skeleton key={i} className="h-16 w-full rounded-lg" />
+   162→        ))}
+   163→      </div>
+   164→      <Skeleton className="h-20 w-full rounded-lg" />
+   165→      <div className="space-y-2">
+   166→        <Skeleton className="h-12 w-full rounded-lg" />
+   167→        <Skeleton className="h-12 w-full rounded-lg" />
+   168→        <Skeleton className="h-12 w-full rounded-lg" />
+   169→      </div>
+   170→    </div>
+   171→  );
+   172→}
+   173→
+   174→function trackClick(
+   175→  supplierId: string,
+   176→  productId: string,
+   177→  clickType: "wa" | "phone" | "website"
+   178→) {
+   179→  fetch("/api/analytics", {
+   180→    method: "POST",
+   181→    headers: { "Content-Type": "application/json" },
+   182→    body: JSON.stringify({ supplierId, productId, clickType }),
+   183→  }).catch(() => {
+   184→    // Silently fail - analytics shouldn't block user action
+   185→  });
+   186→}
+   187→
+   188→// Animated pattern overlay component
+   189→function PatternOverlay() {
+   190→  return (
+   191→    <div className="absolute inset-0 overflow-hidden pointer-events-none">
+   192→      {/* Animated grid pattern */}
+   193→      <div
+   194→        className="absolute inset-0 opacity-[0.06]"
+   195→        style={{
+   196→          backgroundImage: "linear-gradient(rgba(255,255,255,0.4) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.4) 1px, transparent 1px)",
+   197→          backgroundSize: "24px 24px",
+   198→        }}
+   199→      />
+   200→      {/* Floating light orbs */}
+   201→      <motion.div
+   202→        className="absolute -top-8 -right-8 h-32 w-32 rounded-full bg-white/10"
+   203→        animate={{ y: [0, -8, 0], x: [0, 4, 0], scale: [1, 1.05, 1] }}
+   204→        transition={{ duration: 6, repeat: Infinity, ease: "easeInOut" }}
+   205→      />
+   206→      <motion.div
+   207→        className="absolute -bottom-6 -left-6 h-24 w-24 rounded-full bg-white/8"
+   208→        animate={{ y: [0, 6, 0], x: [0, -4, 0], scale: [1, 1.08, 1] }}
+   209→        transition={{ duration: 7, repeat: Infinity, ease: "easeInOut", delay: 1 }}
+   210→      />
+   211→    </div>
+   212→  );
+   213→}
+   214→
+   215→export function ProductDetailModal({
+   216→  productSlug,
+   217→  onClose,
+   218→}: ProductDetailModalProps) {
+   219→  const [product, setProduct] = useState<ProductData | null>(null);
+   220→  const [loading, setLoading] = useState(false);
+   221→  const [error, setError] = useState<string | null>(null);
+   222→  const { addRecent } = useRecentlyViewed();
+   223→
+   224→  // Inquiry form state
+   225→  const [inquiryOpen, setInquiryOpen] = useState(false);
+   226→  const [inquirySubmitting, setInquirySubmitting] = useState(false);
+   227→  const [inquiryForm, setInquiryForm] = useState({
+   228→    buyerName: "", buyerPhone: "", buyerEmail: "", message: "",
+   229→  });
+   230→
+   231→  const handleSendInquiry = async () => {
+   232→    if (!product || !inquiryForm.message.trim()) return;
+   233→    setInquirySubmitting(true);
+   234→    try {
+   235→      const res = await fetch("/api/inquiries", {
+   236→        method: "POST",
+   237→        headers: { "Content-Type": "application/json" },
+   238→        body: JSON.stringify({
+   239→          productId: product.id,
+   240→          supplierId: product.supplierId,
+   241→          buyerName: inquiryForm.buyerName.trim() || null,
+   242→          buyerPhone: inquiryForm.buyerPhone.trim() || null,
+   243→          buyerEmail: inquiryForm.buyerEmail.trim() || null,
+   244→          message: inquiryForm.message.trim(),
+   245→        }),
+   246→      });
+   247→      if (res.ok) {
+   248→        toast.success("Pesan berhasil dikirim!");
+   249→        setInquiryForm({ buyerName: "", buyerPhone: "", buyerEmail: "", message: "" });
+   250→        setInquiryOpen(false);
+   251→      } else {
+   252→        const data = await res.json();
+   253→        toast.error(data.error || "Gagal mengirim pesan");
+   254→      }
+   255→    } catch {
+   256→      toast.error("Gagal mengirim pesan. Coba lagi.");
+   257→    } finally {
+   258→      setInquirySubmitting(false);
+   259→    }
+   260→  };
+   261→
+   262→  const fetchProduct = useCallback(async (slug: string) => {
+   263→    setLoading(true);
+   264→    setError(null);
+   265→    setProduct(null);
+   266→    try {
+   267→      const res = await fetch(`/api/products/${slug}`);
+   268→      if (res.ok) {
+   269→        const data = await res.json();
+   270→        setProduct(data.product);
+   271→        // Track this product as recently viewed
+   272→        addRecent({
+   273→          id: data.product.id,
+   274→          name: data.product.name,
+   275→          slug: data.product.slug,
+   276→          price: data.product.price,
+   277→          unit: data.product.unit,
+   278→          city: data.product.city,
+   279→          category: data.product.category,
+   280→        });
+   281→      } else {
+   282→        setError("Produk tidak ditemukan");
+   283→      }
+   284→    } catch {
+   285→      setError("Gagal memuat produk");
+   286→    } finally {
+   287→      setLoading(false);
+   288→    }
+   289→  }, []);
+   290→
+   291→  useEffect(() => {
+   292→    if (productSlug) {
+   293→      fetchProduct(productSlug);
+   294→    } else {
+   295→      setProduct(null);
+   296→      setLoading(false);
+   297→      setError(null);
+   298→    }
+   299→  }, [productSlug, fetchProduct]);
+   300→
+   301→  const handleWAClick = () => {
+   302→    if (!product) return;
+   303→    const phone = product.whatsapp || product.phone || product.supplier.phone || "";
+   304→    const cleanPhone = phone.replace(/^0/, "").replace(/\D/g, "");
+   305→    const message = encodeURIComponent(
+   306→      `Halo, saya tertarik dengan produk ${product.name} yang saya lihat di VestaGrosir. Mohon informasi lebih lanjut.`
+   307→    );
+   308→    trackClick(product.supplier.id, product.id, "wa");
+   309→    window.open(`https://wa.me/62${cleanPhone}?text=${message}`, "_blank", "noopener,noreferrer");
+   310→  };
+   311→
+   312→  const handlePhoneClick = () => {
+   313→    if (!product) return;
+   314→    const phone = product.phone || product.whatsapp || product.supplier.phone || "";
+   315→    const cleanPhone = phone.replace(/\D/g, "");
+   316→    trackClick(product.supplier.id, product.id, "phone");
+   317→    window.open(`tel:${cleanPhone}`, "_blank");
+   318→  };
+   319→
+   320→  const handleWebsiteClick = () => {
+   321→    if (!product) return;
+   322→    const website = product.website || product.supplier.website || "";
+   323→    trackClick(product.supplier.id, product.id, "website");
+   324→    window.open(website, "_blank", "noopener,noreferrer");
+   325→  };
+   326→
+   327→  const handleShare = async () => {
+   328→    if (!product) return;
+   329→    const url = `${window.location.origin}/produk/${product.slug}`;
+   330→    const shareData = {
+   331→      title: product.name,
+   332→      text: `Lihat ${product.name} di VestaGrosir`,
+   333→      url,
+   334→    };
+   335→
+   336→    try {
+   337→      if (navigator.share) {
+   338→        await navigator.share(shareData);
+   339→      } else {
+   340→        await navigator.clipboard.writeText(url);
+   341→        toast.success("Link berhasil disalin!");
+   342→      }
+   343→    } catch (err) {
+   344→      // User cancelled share dialog — ignore
+   345→      if ((err as DOMException).name !== "AbortError") {
+   346→        try {
+   347→          await navigator.clipboard.writeText(url);
+   348→          toast.success("Link berhasil disalin!");
+   349→        } catch {
+   350→          toast.error("Gagal menyalin link");
+   351→        }
+   352→      }
+   353→    }
+   354→  };
+   355→
+   356→  const open = !!productSlug;
+   357→
+   358→  // Get category icon for the product
+   359→  const CategoryIcon = product ? getCategoryIcon(product.category.slug) : FallbackIcon;
+   360→
+   361→  return (
+   362→    <Dialog open={open} onOpenChange={(isOpen) => !isOpen && onClose()}>
+   363→      <DialogContent
+   364→        className="sm:max-w-lg max-h-[90vh] overflow-y-auto p-0 gap-0 rounded-xl"
+   365→        showCloseButton={false}
+   366→      >
+   367→        <DialogTitle className="sr-only">
+   368→          {product?.name || "Detail Produk"}
+   369→        </DialogTitle>
+   370→        <DialogDescription className="sr-only">
+   371→          Detail produk dan informasi supplier
+   372→        </DialogDescription>
+   373→
+   374→        {/* Top action buttons: share + close */}
+   375→        <div className="absolute top-3 right-3 z-20 flex items-center gap-1.5">
+   376→          {product && !loading && !error && (
+   377→            <button
+   378→              onClick={handleShare}
+   379→              className="h-8 w-8 flex items-center justify-center rounded-full bg-black/20 backdrop-blur-md text-white hover:bg-black/40 transition-all duration-200"
+   380→              aria-label="Bagikan produk"
+   381→            >
+   382→              <Share2 className="h-4 w-4" />
+   383→            </button>
+   384→          )}
+   385→          <button
+   386→            onClick={onClose}
+   387→            className="h-8 w-8 flex items-center justify-center rounded-full bg-black/20 backdrop-blur-md text-white hover:bg-black/40 transition-all duration-200"
+   388→            aria-label="Tutup"
+   389→          >
+   390→            <X className="h-4 w-4" />
+   391→          </button>
+   392→        </div>
+   393→
+   394→        <AnimatePresence mode="wait">
+   395→          {loading && (
+   396→            <motion.div
+   397→              key="loading"
+   398→              initial={{ opacity: 0 }}
+   399→              animate={{ opacity: 1 }}
+   400→              exit={{ opacity: 0 }}
+   401→              className="p-6"
+   402→            >
+   403→              <LoadingSkeleton />
+   404→            </motion.div>
+   405→          )}
+   406→
+   407→          {error && !loading && (
+   408→            <motion.div
+   409→              key="error"
+   410→              initial={{ opacity: 0, y: 10 }}
+   411→              animate={{ opacity: 1, y: 0 }}
+   412→              exit={{ opacity: 0, y: -10 }}
+   413→              className="p-6 text-center py-16"
+   414→            >
+   415→              <div className="h-14 w-14 mx-auto mb-3 rounded-full bg-destructive/10 flex items-center justify-center">
+   416→                <X className="h-7 w-7 text-destructive" />
+   417→              </div>
+   418→              <p className="text-sm text-muted-foreground">{error}</p>
+   419→              <Button
+   420→                variant="outline"
+   421→                size="sm"
+   422→                onClick={onClose}
+   423→                className="mt-4"
+   424→              >
+   425→                Tutup
+   426→              </Button>
+   427→            </motion.div>
+   428→          )}
+   429→
+   430→          {product && !loading && !error && (
+   431→            <motion.div
+   432→              key={product.id}
+   433→              initial={{ opacity: 0, scale: 0.95, y: 10 }}
+   434→              animate={{ opacity: 1, scale: 1, y: 0 }}
+   435→              exit={{ opacity: 0, scale: 0.97, y: -10 }}
+   436→              transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }}
+   437→            >
+   438→              {/* Product Image Placeholder with category gradient */}
+   439→              <div className="relative h-52 bg-gradient-to-br from-vesta-sage via-vesta-sage-light to-emerald-50 flex items-center justify-center rounded-t-xl overflow-hidden">
+   440→                <PatternOverlay />
+   441→
+   442→                {/* Floating category icon */}
+   443→                <motion.div
+   444→                  className="relative z-10"
+   445→                  animate={{ y: [0, -6, 0] }}
+   446→                  transition={{ duration: 4, repeat: Infinity, ease: "easeInOut" }}
+   447→                >
+   448→                  <div className="h-20 w-20 rounded-2xl bg-white/80 shadow-lg flex items-center justify-center backdrop-blur-sm">
+   449→                    <CategoryIcon className="h-10 w-10 text-vesta-emerald-dark/70" />
+   450→                  </div>
+   451→                </motion.div>
+   452→
+   453→                {/* Category name below icon */}
+   454→                <div className="absolute bottom-12 left-0 right-0 text-center z-10">
+   455→                  <p className="text-sm font-medium text-vesta-emerald-dark/50">
+   456→                    {product.category.name}
+   457→                  </p>
+   458→                </div>
+   459→
+   460→                {/* Certification badges overlay */}
+   461→                <div className="absolute bottom-3 left-4 flex gap-1.5">
+   462→                  {product.isHalal && (
+   463→                    <Badge className="bg-emerald-600 text-white text-[10px] py-0.5 px-2 gap-1">
+   464→                      <ShieldCheck className="h-3 w-3" />
+   465→                      Halal
+   466→                    </Badge>
+   467→                  )}
+   468→                  {product.isBpom && (
+   469→                    <Badge className="bg-blue-600 text-white text-[10px] py-0.5 px-2 gap-1">
+   470→                      <ShieldCheck className="h-3 w-3" />
+   471→                      BPOM
+   472→                    </Badge>
+   473→                  )}
+   474→                </div>
+   475→              </div>
+   476→
+   477→              <div className="p-5 space-y-5">
+   478→                {/* Views counter - prominent */}
+   479→                <div className="flex items-center gap-1.5 text-sm text-muted-foreground">
+   480→                  <Eye className="h-4 w-4 text-vesta-emerald/60" />
+   481→                  <span className="font-medium text-foreground">{product.views}</span>
+   482→                  <span>kali dilihat</span>
+   483→                </div>
+   484→
+   485→                {/* Category Badge */}
+   486→                <div>
+   487→                  <Badge
+   488→                    variant="secondary"
+   489→                    className="text-vesta-emerald bg-vesta-emerald/10 border-vesta-emerald/20 text-xs"
+   490→                  >
+   491→                    <Tag className="h-3 w-3 mr-1" />
+   492→                    {product.category.name}
+   493→                  </Badge>
+   494→                </div>
+   495→
+   496→                {/* Product Name */}
+   497→                <h2 className="text-xl font-bold text-foreground leading-tight">
+   498→                  {product.name}
+   499→                </h2>
+   500→
+   501→                {/* Description */}
+   502→                {product.description && (
+   503→                  <p className="text-sm text-muted-foreground leading-relaxed">
+   504→                    {product.description}
+   505→                  </p>
+   506→                )}
+   507→
+   508→                <Separator />
+   509→
+   510→                {/* Product Details Grid */}
+   511→                <div className="grid grid-cols-2 gap-3">
+   512→                  {/* Price */}
+   513→                  <div className="rounded-lg border border-border/60 bg-muted/30 p-3">
+   514→                    <div className="flex items-center gap-1.5 text-muted-foreground mb-1">
+   515→                      <Package className="h-3.5 w-3.5" />
+   516→                      <span className="text-xs font-medium">Harga</span>
+   517→                    </div>
+   518→                    {product.price ? (
+   519→                      <p className="text-sm font-bold text-vesta-emerald">
+   520→                        {formatPrice(product.price)}
+   521→                        {product.unit && (
+   522→                          <span className="text-[10px] font-normal text-muted-foreground">
+   523→                            /{product.unit}
+   524→                          </span>
+   525→                        )}
+   526→                      </p>
+   527→                    ) : (
+   528→                      <p className="text-sm font-semibold text-vesta-emerald">
+   529→                        Hubungi Supplier
+   530→                      </p>
+   531→                    )}
+   532→                  </div>
+   533→
+   534→                  {/* Unit */}
+   535→                  {product.unit && (
+   536→                    <div className="rounded-lg border border-border/60 bg-muted/30 p-3">
+   537→                      <div className="flex items-center gap-1.5 text-muted-foreground mb-1">
+   538→                        <Hash className="h-3.5 w-3.5" />
+   539→                        <span className="text-xs font-medium">Satuan</span>
+   540→                      </div>
+   541→                      <p className="text-sm font-semibold text-foreground">
+   542→                        {product.unit}
+   543→                      </p>
+   544→                    </div>
+   545→                  )}
+   546→
+   547→                  {/* MOQ */}
+   548→                  {product.moq && (
+   549→                    <div className="rounded-lg border border-border/60 bg-muted/30 p-3">
+   550→                      <div className="flex items-center gap-1.5 text-muted-foreground mb-1">
+   551→                        <Package className="h-3.5 w-3.5" />
+   552→                        <span className="text-xs font-medium">Min. Pesanan</span>
+   553→                      </div>
+   554→                      <p className="text-sm font-semibold text-foreground">
+   555→                        {product.moq} {product.unit || "unit"}
+   556→                      </p>
+   557→                    </div>
+   558→                  )}
+   559→
+   560→                  {/* City/Location */}
+   561→                  {product.city && (
+   562→                    <div className="rounded-lg border border-border/60 bg-muted/30 p-3">
+   563→                      <div className="flex items-center gap-1.5 text-muted-foreground mb-1">
+   564→                        <MapPin className="h-3.5 w-3.5" />
+   565→                        <span className="text-xs font-medium">Lokasi</span>
+   566→                      </div>
+   567→                      <p className="text-sm font-semibold text-foreground">
+   568→                        {product.city}
+   569→                      </p>
+   570→                    </div>
+   571→                  )}
+   572→
+   573→                  {/* Terdaftar sejak */}
+   574→                  <div className="rounded-lg border border-border/60 bg-muted/30 p-3">
+   575→                    <div className="flex items-center gap-1.5 text-muted-foreground mb-1">
+   576→                      <Clock className="h-3.5 w-3.5" />
+   577→                      <span className="text-xs font-medium">Terdaftar sejak</span>
+   578→                    </div>
+   579→                    <p className="text-sm font-semibold text-foreground">
+   580→                      {getRelativeTime(product.createdAt)}
+   581→                    </p>
+   582→                  </div>
+   583→                </div>
+   584→
+   585→                <Separator />
+   586→
+   587→                {/* Supplier Info Card */}
+   588→                <Card className="border-vesta-sage/50">
+   589→                  <CardContent className="p-4">
+   590→                    <div className="flex items-start justify-between">
+   591→                      <div className="flex items-start gap-3 min-w-0">
+   592→                        <div className="h-10 w-10 shrink-0 rounded-lg bg-vesta-sage-light flex items-center justify-center">
+   593→                          <Building2 className="h-5 w-5 text-vesta-emerald-dark/50" />
+   594→                        </div>
+   595→                        <div className="min-w-0">
+   596→                          <div className="flex items-center gap-1.5">
+   597→                            <h4 className="text-sm font-semibold text-foreground truncate">
+   598→                              {product.supplier.companyName || "Supplier"}
+   599→                            </h4>
+   600→                            {product.supplier.isVerified && (
+   601→                              <Badge
+   602→                                variant="secondary"
+   603→                                className="bg-emerald-100 text-emerald-700 border-emerald-200 text-[9px] py-0 px-1.5 shrink-0"
+   604→                              >
+   605→                                <ShieldCheck className="h-3 w-3 mr-0.5" />
+   606→                                Terverifikasi
+   607→                              </Badge>
+   608→                            )}
+   609→                          </div>
+   610→                          {product.supplier.city && (
+   611→                            <p className="text-xs text-muted-foreground flex items-center gap-1 mt-0.5">
+   612→                              <MapPin className="h-3 w-3 shrink-0" />
+   613→                              {product.supplier.city}
+   614→                            </p>
+   615→                          )}
+   616→                          {product.supplier.phone && (
+   617→                            <p className="text-xs text-muted-foreground flex items-center gap-1 mt-0.5">
+   618→                              <Phone className="h-3 w-3 shrink-0" />
+   619→                              {product.supplier.phone}
+   620→                            </p>
+   621→                          )}
+   622→                        </div>
+   623→                      </div>
+   624→                    </div>
+   625→                  </CardContent>
+   626→                </Card>
+   627→
+   628→                {/* CTA Buttons */}
+   629→                <div className="space-y-2.5 pt-1">
+   630→                  {/* WhatsApp - with pulse animation */}
+   631→                  <motion.div
+   632→                    animate={{ scale: [1, 1.02, 1] }}
+   633→                    transition={{ duration: 2, repeat: Infinity, ease: "easeInOut" }}
+   634→                  >
+   635→                    <Button
+   636→                      size="lg"
+   637→                      className="w-full h-12 bg-[#25D366] hover:bg-[#1EB954] text-white text-sm font-semibold rounded-xl gap-2 relative overflow-hidden"
+   638→                      onClick={handleWAClick}
+   639→                    >
+   640→                      {/* Subtle pulse ring */}
+   641→                      <span className="absolute inset-0 rounded-xl animate-ping bg-[#25D366]/20 pointer-events-none" />
+   642→                      <svg
+   643→                        className="h-5 w-5 relative z-10"
+   644→                        viewBox="0 0 24 24"
+   645→                        fill="currentColor"
+   646→                      >
+   647→                        <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z" />
+   648→                      </svg>
+   649→                      <span className="relative z-10">Hubungi via WhatsApp</span>
+   650→                    </Button>
+   651→                  </motion.div>
+   652→
+   653→                  {/* Phone */}
+   654→                  <Button
+   655→                    size="lg"
+   656→                    variant="outline"
+   657→                    className="w-full h-12 text-sm font-semibold rounded-xl gap-2 border-emerald-200 text-emerald-700 hover:bg-emerald-50 hover:text-emerald-800"
+   658→                    onClick={handlePhoneClick}
+   659→                  >
+   660→                    <Phone className="h-4 w-4" />
+   661→                    Telepon Sekarang
+   662→                  </Button>
+   663→
+   664→                  {/* Website - only show if supplier has a website */}
+   665→                  {(product.website || product.supplier.website) && (
+   666→                    <Button
+   667→                      size="lg"
+   668→                      variant="ghost"
+   669→                      className="w-full h-12 text-sm font-medium rounded-xl gap-2 text-muted-foreground hover:text-foreground hover:bg-muted"
+   670→                      onClick={handleWebsiteClick}
+   671→                    >
+   672→                      <Globe className="h-4 w-4" />
+   673→                      Kunjungi Website
+   674→                    </Button>
+   675→                  )}
+   676→                </div>
+   677→
+   678→                {/* Inquiry Form - Collapsible */}
+   679→                <div className="pt-3">
+   680→                  <button
+   681→                    onClick={() => setInquiryOpen(!inquiryOpen)}
+   682→                    className="w-full flex items-center justify-between p-3 rounded-xl border border-dashed border-vesta-emerald/30 hover:border-vesta-emerald/50 hover:bg-vesta-emerald/5 transition-all duration-200 group"
+   683→                  >
+   684→                    <div className="flex items-center gap-2.5">
+   685→                      <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-vesta-emerald/10 group-hover:bg-vesta-emerald/20 transition-colors">
+   686→                        <MessageSquare className="h-4 w-4 text-vesta-emerald" />
+   687→                      </div>
+   688→                      <div className="text-left">
+   689→                        <p className="text-sm font-semibold text-foreground">Kirim Pesan ke Supplier</p>
+   690→                        <p className="text-xs text-muted-foreground">Tanya ketersediaan & harga langsung ke supplier</p>
+   691→                      </div>
+   692→                    </div>
+   693→                    <ChevronDown className={`h-4 w-4 text-muted-foreground transition-transform duration-300 ${inquiryOpen ? "rotate-180" : ""}`} />
+   694→                  </button>
+   695→                  <AnimatePresence>
+   696→                    {inquiryOpen && (
+   697→                      <motion.div
+   698→                        initial={{ height: 0, opacity: 0 }}
+   699→                        animate={{ height: "auto", opacity: 1 }}
+   700→                        exit={{ height: 0, opacity: 0 }}
+   701→                        transition={{ duration: 0.3, ease: "easeInOut" }}
+   702→                        className="overflow-hidden"
+   703→                      >
+   704→                        <div className="pt-3 space-y-3">
+   705→                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+   706→                            <div>
+   707→                              <Label htmlFor="inq-name" className="text-xs text-muted-foreground">Nama <span className="text-muted-foreground/50">(opsional)</span></Label>
+   708→                              <Input
+   709→                                id="inq-name"
+   710→                                placeholder="Nama Anda"
+   711→                                value={inquiryForm.buyerName}
+   712→                                onChange={(e) => setInquiryForm(p => ({ ...p, buyerName: e.target.value }))}
+   713→                                className="mt-1 h-9 text-sm"
+   714→                              />
+   715→                            </div>
+   716→                            <div>
+   717→                              <Label htmlFor="inq-phone" className="text-xs text-muted-foreground">No. HP / WhatsApp <span className="text-muted-foreground/50">(opsional)</span></Label>
+   718→                              <Input
+   719→                                id="inq-phone"
+   720→                                placeholder="08xxxxxxxxxx"
+   721→                                value={inquiryForm.buyerPhone}
+   722→                                onChange={(e) => setInquiryForm(p => ({ ...p, buyerPhone: e.target.value }))}
+   723→                                className="mt-1 h-9 text-sm"
+   724→                              />
+   725→                            </div>
+   726→                          </div>
+   727→                          <div>
+   728→                            <Label htmlFor="inq-email" className="text-xs text-muted-foreground">Email <span className="text-muted-foreground/50">(opsional)</span></Label>
+   729→                            <Input
+   730→                              id="inq-email"
+   731→                              placeholder="email@contoh.com"
+   732→                              type="email"
+   733→                              value={inquiryForm.buyerEmail}
+   734→                              onChange={(e) => setInquiryForm(p => ({ ...p, buyerEmail: e.target.value }))}
+   735→                              className="mt-1 h-9 text-sm"
+   736→                            />
+   737→                          </div>
+   738→                          <div>
+   739→                            <Label htmlFor="inq-msg" className="text-xs text-muted-foreground">Pesan <span className="text-vesta-emerald">*</span></Label>
+   740→                            <Textarea
+   741→                              id="inq-msg"
+   742→                              placeholder="Tanyakan ketersediaan, harga, atau negosiasi..."
+   743→                              value={inquiryForm.message}
+   744→                              onChange={(e) => setInquiryForm(p => ({ ...p, message: e.target.value }))}
+   745→                              className="mt-1 text-sm min-h-[80px] resize-none"
+   746→                              rows={3}
+   747→                            />
+   748→                          </div>
+   749→                          <Button
+   750→                            className="w-full h-10 text-sm font-semibold bg-vesta-emerald hover:bg-vesta-emerald-dark text-white gap-2"
+   751→                            onClick={handleSendInquiry}
+   752→                            disabled={inquirySubmitting || !inquiryForm.message.trim()}
+   753→                          >
+   754→                            {inquirySubmitting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
+   755→                            Kirim Pesan
+   756→                          </Button>
+   757→                        </div>
+   758→                      </motion.div>
+   759→                    )}
+   760→                  </AnimatePresence>
+   761→                </div>
+   762→
+   763→                {/* Supplier products link */}
+   764→                <div className="pt-1">
+   765→                  <button
+   766→                    className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-vesta-emerald transition-colors group/supplier"
+   767→                  >
+   768→                    Lihat semua produk dari{" "}
+   769→                    <span className="font-medium text-foreground group-hover/supplier:text-vesta-emerald transition-colors">
+   770→                      {product.supplier.companyName || "supplier ini"}
+   771→                    </span>
+   772→                    <ArrowRight className="h-3.5 w-3.5 group-hover/supplier:translate-x-0.5 transition-transform duration-200" />
+   773→                  </button>
+   774→                </div>
+   775→              </div>
+   776→            </motion.div>
+   777→          )}
+   778→        </AnimatePresence>
+   779→      </DialogContent>
+   780→    </Dialog>
+   781→  );
+   782→}
